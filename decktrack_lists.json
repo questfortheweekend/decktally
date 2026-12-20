@@ -1,0 +1,324 @@
+{
+  "version": "2026-12-20",
+  "updatedAt": "2026-12-20",
+  "fastManaGameChangers": [
+    "Ancient Tomb",
+    "Chrome Mox",
+    "Gaea's Cradle",
+    "Gemstone Caverns",
+    "Grim Monolith",
+    "Lion's Eye Diamond",
+    "Mana Vault",
+    "Mishra's Workshop",
+    "Mox Amber",
+    "Mox Diamond",
+    "Mox Opal",
+    "Serra's Sanctum"
+  ],
+  "twoCardCombos": [
+    [
+      "Thassa's Oracle",
+      "Demonic Consultation"
+    ],
+    [
+      "Thassa's Oracle",
+      "Tainted Pact"
+    ],
+    [
+      "Laboratory Maniac",
+      "Demonic Consultation"
+    ],
+    [
+      "Laboratory Maniac",
+      "Tainted Pact"
+    ],
+    [
+      "Jace, Wielder of Mysteries",
+      "Demonic Consultation"
+    ],
+    [
+      "Jace, Wielder of Mysteries",
+      "Tainted Pact"
+    ],
+    [
+      "Exquisite Blood",
+      "Sanguine Bond"
+    ],
+    [
+      "Exquisite Blood",
+      "Vito, Thorn of the Dusk Rose"
+    ],
+    [
+      "Exquisite Blood",
+      "Marauding Blight-Priest"
+    ],
+    [
+      "Exquisite Blood",
+      "Defiant Bloodlord"
+    ],
+    [
+      "Exquisite Blood",
+      "Enduring Tenacity"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Sanguine Bond"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Vito, Thorn of the Dusk Rose"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Marauding Blight-Priest"
+    ],
+    [
+      "Painter's Servant",
+      "Grindstone"
+    ],
+    [
+      "Mikaeus, the Unhallowed",
+      "Triskelion"
+    ],
+    [
+      "Heliod, Sun-Crowned",
+      "Walking Ballista"
+    ],
+    [
+      "Time Sieve",
+      "Thopter Assembly"
+    ],
+    [
+      "Thopter Foundry",
+      "Sword of the Meek"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Zealous Conscripts"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Deceiver Exarch"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Pestermite"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Felidar Guardian"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Restoration Angel"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Village Bell-Ringer"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Combat Celebrant"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Hyrax Tower Scout"
+    ],
+    [
+      "Splinter Twin",
+      "Pestermite"
+    ],
+    [
+      "Splinter Twin",
+      "Deceiver Exarch"
+    ],
+    [
+      "Splinter Twin",
+      "Zealous Conscripts"
+    ],
+    [
+      "Splinter Twin",
+      "Village Bell-Ringer"
+    ],
+    [
+      "Godo, Bandit Warlord",
+      "Helm of the Host"
+    ],
+    [
+      "Aurelia, the Warleader",
+      "Helm of the Host"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "Derevi, Empyrial Tactician"
+    ],
+    [
+      "Scurry Oak",
+      "Ivy Lane Denizen"
+    ],
+    [
+      "Herd Baloth",
+      "Ivy Lane Denizen"
+    ],
+    [
+      "Rosie Cotton of South Lane",
+      "Scurry Oak"
+    ],
+    [
+      "Rosie Cotton of South Lane",
+      "Herd Baloth"
+    ],
+    [
+      "Dualcaster Mage",
+      "Twinflame"
+    ],
+    [
+      "Dualcaster Mage",
+      "Heat Shimmer"
+    ],
+    [
+      "Dualcaster Mage",
+      "Molten Duplication"
+    ],
+    [
+      "Isochron Scepter",
+      "Dramatic Reversal"
+    ],
+    [
+      "Basalt Monolith",
+      "Rings of Brighthearth"
+    ],
+    [
+      "Basalt Monolith",
+      "Forsaken Monument"
+    ],
+    [
+      "Basalt Monolith",
+      "Kinnan, Bonder Prodigy"
+    ],
+    [
+      "Basalt Monolith",
+      "Zirda, the Dawnwaker"
+    ],
+    [
+      "Grim Monolith",
+      "Power Artifact"
+    ],
+    [
+      "Grim Monolith",
+      "Zirda, the Dawnwaker"
+    ],
+    [
+      "Devoted Druid",
+      "Vizier of Remedies"
+    ],
+    [
+      "Devoted Druid",
+      "Swift Reconfiguration"
+    ],
+    [
+      "Food Chain",
+      "Squee, the Immortal"
+    ],
+    [
+      "Food Chain",
+      "Misthollow Griffin"
+    ],
+    [
+      "Food Chain",
+      "Eternal Scourge"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Curiosity"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Ophidian Eye"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Tandem Lookout"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Curiosity"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Ophidian Eye"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Tandem Lookout"
+    ],
+    [
+      "Mindcrank",
+      "Duskmantle Guildmage"
+    ],
+    [
+      "Mindcrank",
+      "Bloodchief Ascension"
+    ],
+    [
+      "Chain of Smog",
+      "Witherbloom Apprentice"
+    ],
+    [
+      "Chain of Smog",
+      "Professor Onyx"
+    ],
+    [
+      "Worldgorger Dragon",
+      "Animate Dead"
+    ],
+    [
+      "Worldgorger Dragon",
+      "Dance of the Dead"
+    ],
+    [
+      "Worldgorger Dragon",
+      "Necromancy"
+    ],
+    [
+      "Ashaya, Soul of the Wild",
+      "Quirion Ranger"
+    ],
+    [
+      "Ashaya, Soul of the Wild",
+      "Scryb Ranger"
+    ],
+    [
+      "Underworld Breach",
+      "Lion's Eye Diamond"
+    ],
+    [
+      "Dockside Extortionist",
+      "Emiel the Blessed"
+    ],
+    [
+      "Deadeye Navigator",
+      "Peregrine Drake"
+    ],
+    [
+      "Deadeye Navigator",
+      "Palinchron"
+    ],
+    [
+      "Deadeye Navigator",
+      "Great Whale"
+    ],
+    [
+      "Sheoldred, the Apocalypse",
+      "Peer into the Abyss"
+    ],
+    [
+      "Narset, Parter of Veils",
+      "Teferi's Puzzle Box"
+    ],
+    [
+      "Hullbreaker Horror",
+      "Sol Ring"
+    ]
+  ]
+}

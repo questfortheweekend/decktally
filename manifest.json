@@ -1,0 +1,25 @@
+{
+  "name": "DeckTally",
+  "short_name": "DeckTally",
+  "description": "Local Magic: The Gathering Commander deck & win/loss tracker",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f170e",
+  "theme_color": "#0f170e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
