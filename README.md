@@ -1,14 +1,18 @@
 # DeckTally
 
-A local-first Magic: The Gathering Commander deck and game tracker. All decks, cards, wishlists, and match logs stay saved in each player's own browser (`localStorage`).
+A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
-## Files in this package
+**Open the app:** https://questfortheweekend.github.io/decktally/
 
-- **`index.html`** — The DeckTally app (single self-contained file).
-- **`decktrack_lists.json`** — The editable Fast Mana Game Changers and 2-card combo reference list.
+## What it does
+- **Track your decks & records:** Import lists from Moxfield or ManaBox (text or CSV), log wins/losses/draws, and add game notes.
+- **Commander Brackets & card flags:** Flags official Game Changers, Fast Mana Game Changers, and common 2-card combos, with auto-estimated Commander Brackets and manual overrides.
+- **Stats & insights:** See overall win rate, per-deck performance, color breakdown, and wishlists.
+- **Deck Picker wheel:** Spin randomly or weight toward your least-played decks, with optional Bracket filters.
+- **Private & offline-friendly:** Everything stays saved locally on your phone (no accounts, logins, or servers). Export a JSON backup anytime.
 
-## How updating the list works later
+## Install on your phone
+- **iPhone (Safari):** Open the link above → tap **Share** → **Add to Home Screen**.
+- **Android (Chrome):** Open the link above → tap **Install App on Phone** in the **Stats** tab (or Chrome menu → **Install app**).
 
-- **Game Changers (red dot)**, card info, sets, and USD→AUD rates update automatically from Scryfall & ExchangeRate-API when anyone taps **Sync Now**.
-- **Fast Mana (yellow dot)** and **2-card combos (brown dot)** automatically read `decktrack_lists.json` from this same GitHub Pages folder when anyone taps **Sync Now** — no URL setup needed on their phone.
-- Whenever you want to add a combo or adjust the Fast Mana list, click `decktrack_lists.json` on GitHub, click the **pencil (Edit)** icon, update the list (keep the quotes and commas matching the existing lines, and bump `updatedAt`), and click **Commit changes**.
+Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
