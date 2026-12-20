@@ -939,6 +939,43 @@
       }
     }
 
+    const SET_NAMES_CACHE_KEY = 'decktrack_sets_v1';
+    let setNamesMap = (() => {
+      try { return JSON.parse(localStorage.getItem(SET_NAMES_CACHE_KEY) || '{}') || {}; }
+      catch (_) { return {}; }
+    })();
+    let _setNamesLoading = false;
+    async function ensureSetNames(force = false) {
+      if (_setNamesLoading) return;
+      if (!force && Object.keys(setNamesMap).length > 50) return;
+      _setNamesLoading = true;
+      try {
+        const resp = await fetch('https://api.scryfall.com/sets');
+        if (!resp.ok) return;
+        const json = await resp.json();
+        const next = {};
+        (json.data || []).forEach(s => {
+          if (s.code && s.name) next[String(s.code).toLowerCase()] = s.name;
+        });
+        if (Object.keys(next).length) {
+          setNamesMap = next;
+          try { localStorage.setItem(SET_NAMES_CACHE_KEY, JSON.stringify(setNamesMap)); } catch (_) {}
+          if (currentView === 'detail' && activeDeckId) {
+            const dk = getDeck(activeDeckId);
+            if (dk) renderDeckDetail(dk);
+          }
+        }
+      } catch (_) {}
+      finally { _setNamesLoading = false; }
+    }
+    function formatSetLabel(rawSet) {
+      const s = String(rawSet || '').trim();
+      if (!s) return '';
+      if (s.length > 6 || s.includes(' ')) return s;
+      const full = setNamesMap[s.toLowerCase()];
+      return full || s.toUpperCase();
+    }
+
     function saveCardMeta() {
       try {
         localStorage.setItem(META_CACHE_KEY, JSON.stringify(cardMeta));
@@ -1455,12 +1492,14 @@
           if (section === 'Commander' && sawCommanderCard) section = 'Mainboard';
           continue;
         }
-        const clean = rawLine.replace(/^\/\/\s*/, '').trim();
-        const lower = clean.toLowerCase().replace(/:$/, '');
+        const isBracketHeader = /^\[[^\]]+\]:?$/.test(rawLine);
+        const clean = rawLine.replace(/^\/\/\s*/, '').replace(/^\[(.+?)\]:?$/, '$1').trim();
+        const lower = clean.toLowerCase().replace(/:$/, '').trim();
         if (['commander', 'command zone'].includes(lower)) { section = 'Commander'; continue; }
-        if (['deck', 'mainboard', 'main'].includes(lower)) { section = 'Mainboard'; continue; }
+        if (['deck', 'mainboard', 'main', 'planeswalkers', 'creatures', 'artifacts', 'instants', 'sorceries', 'enchantments', 'lands', 'battles', 'kindred', 'tribal', 'other'].includes(lower)) { section = 'Mainboard'; continue; }
         if (['sideboard', 'side'].includes(lower)) { section = 'Sideboard'; continue; }
         if (['maybeboard', 'considering', 'maybe'].includes(lower)) { section = 'Maybeboard'; continue; }
+        if (isBracketHeader) continue;
         if (rawLine.startsWith('//') && !/\d/.test(rawLine)) continue;
 
         // Match: "1 Sol Ring (CMM) 410 *F*" or "1x Arcane Signet [WHO] 232" or "Sol Ring"
@@ -1718,6 +1757,7 @@
     }
 
     function renderDeckDetail(deck) {
+      ensureSetNames(false);
       const st = deckStats(deck);
       document.getElementById('det-wr').textContent = st.wr === null ? '—' : st.wr + '%';
       document.getElementById('det-record').textContent = `${st.w}W · ${st.l}L · ${st.d}D`;
@@ -1821,14 +1861,16 @@
             <div class="divide-y divide-[#f5b82e]/20">
               ${visCmd.map(c => `
                 <button data-card-id="${esc(c.id || '')}" data-preview-card="${esc(c.name)}" data-finish="${c.etched ? 'etched' : (c.foil ? 'foil' : 'normal')}" data-set="${esc(c.set || '')}" data-cn="${esc(c.cn || '')}" class="tap card-row flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:bg-[#f5b82e]/15">
-                  <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex flex-1 items-center gap-2.5 min-w-0">
                     <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md bg-[#f5b82e]/25 text-xs font-extrabold text-[#f8e3a8]">${c.qty}</span>
-                    <span class="truncate text-sm font-bold text-white">${esc(c.name)}</span>${gcDotsHtml(c.name, deck)}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="truncate text-sm font-bold text-white">${esc(c.name)}</span>${gcDotsHtml(c.name, deck)}
+                      </div>
+                      ${c.set ? `<div class="truncate text-[10px] font-medium text-[#f5b82e]/75">${esc(formatSetLabel(c.set))}</div>` : ''}
+                    </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    ${c.set ? `<span class="text-[10px] font-medium text-[#f5b82e]/80">${esc(c.set)}</span>` : ''}
-                    <i data-lucide="image" class="h-3.5 w-3.5 text-[#f5b82e]/80"></i>
-                  </div>
+                  <i data-lucide="image" class="h-3.5 w-3.5 shrink-0 text-[#f5b82e]/80"></i>
                 </button>
               `).join('')}
             </div>
@@ -1877,14 +1919,16 @@
             <div class="divide-y divide-line/60">
               ${list.map(c => `
                 <button data-card-id="${esc(c.id || '')}" data-preview-card="${esc(c.name)}" data-finish="${c.etched ? 'etched' : (c.foil ? 'foil' : 'normal')}" data-set="${esc(c.set || '')}" data-cn="${esc(c.cn || '')}" class="tap card-row flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition hover:bg-elev/50">
-                  <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex flex-1 items-center gap-2.5 min-w-0">
                     <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md bg-elev text-xs font-bold text-[#d9e0d6]">${c.qty}</span>
-                    <span class="truncate text-sm font-medium text-white">${esc(c.name)}</span>${gcDotsHtml(c.name, deck)}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="truncate text-sm font-medium text-white">${esc(c.name)}</span>${gcDotsHtml(c.name, deck)}
+                      </div>
+                      ${c.set ? `<div class="truncate text-[10px] font-medium text-[#6e8269]">${esc(formatSetLabel(c.set))}</div>` : ''}
+                    </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    ${c.set ? `<span class="text-[10px] font-medium text-[#6e8269]">${esc(c.set)}</span>` : ''}
-                    <i data-lucide="image" class="h-3.5 w-3.5 text-[#6e8269]"></i>
-                  </div>
+                  <i data-lucide="image" class="h-3.5 w-3.5 shrink-0 text-[#6e8269]"></i>
                 </button>
               `).join('')}
             </div>
@@ -3610,7 +3654,22 @@
       document.getElementById('about-ok')?.addEventListener('click', () => closeModal());
     }
 
-    document.getElementById('btn-sync-gc')?.addEventListener('click', () => syncGameChangers(true));
+    document.getElementById('btn-sync-gc')?.addEventListener('click', async () => {
+      ensureSetNames(true);
+      await syncGameChangers(true);
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update();
+            if (reg.installing || reg.waiting) {
+              toast('App update found — refreshing…');
+              setTimeout(() => location.reload(), 900);
+            }
+          }
+        } catch (_) {}
+      }
+    });
     document.getElementById('btn-about')?.addEventListener('click', () => openAboutModal());
 
     // PWA Install & Service Worker
