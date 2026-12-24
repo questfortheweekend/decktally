@@ -1,4 +1,4 @@
-const CACHE_NAME = 'decktally-v4';
+const CACHE_NAME = 'decktally-v11';
 const APP_SHELL = [
   './',
   './index.html',

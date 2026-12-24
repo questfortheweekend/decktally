@@ -223,10 +223,16 @@
               </div>
             </div>
           </div>
-          <button id="btn-add-single-card" type="button" class="tap flex w-full items-center justify-center gap-2 rounded-xl bg-[#6cc04a] px-4 py-2.5 text-sm font-extrabold text-[#0b1209]">
-            <i data-lucide="plus" class="h-4 w-4"></i>
-            Add Card
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-add-single-card" type="button" class="tap flex items-center justify-center gap-1.5 rounded-xl bg-[#6cc04a] px-3 py-2.5 text-sm font-extrabold text-[#0b1209]">
+              <i data-lucide="plus" class="h-4 w-4"></i>
+              Add Card
+            </button>
+            <button id="btn-suggest-cards" type="button" class="tap flex items-center justify-center gap-1.5 rounded-xl border border-[#f5b82e]/45 bg-[#f5b82e]/12 px-3 py-2.5 text-sm font-bold text-[#f5b82e]">
+              <i data-lucide="sparkles" class="h-4 w-4"></i>
+              Suggest 3
+            </button>
+          </div>
           <div id="cards-container" class="space-y-3"></div>
         </div>
 
@@ -286,6 +292,12 @@
         <div class="rounded-2xl border border-line bg-card p-4">
           <h2 class="mb-3 text-sm font-bold text-white">By Deck</h2>
           <div id="stats-deck-rows" class="divide-y divide-line/70"></div>
+        </div>
+
+        <div id="stats-opponents-card" class="rounded-2xl border border-line bg-card p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Opponents</h2>
+          <div id="stats-opponent-highlights" class="space-y-2"></div>
+          <div id="stats-opponent-rows" class="divide-y divide-line/70"></div>
         </div>
 
         <div class="rounded-2xl border border-line bg-card p-4 space-y-3">
@@ -1005,11 +1017,15 @@
             const colors = Array.isArray(c.colors) && c.colors.length
               ? c.colors
               : (Array.isArray(c.card_faces) && c.card_faces[0] && Array.isArray(c.card_faces[0].colors) ? c.card_faces[0].colors : []);
+            const art = (c.image_uris && (c.image_uris.art_crop || c.image_uris.small))
+              || (Array.isArray(c.card_faces) && c.card_faces[0] && c.card_faces[0].image_uris && (c.card_faces[0].image_uris.art_crop || c.card_faces[0].image_uris.small))
+              || '';
             const meta = {
               colors,
               ci: Array.isArray(c.color_identity) ? c.color_identity : [],
               cmc: typeof c.cmc === 'number' ? c.cmc : 0,
-              type: c.type_line || ''
+              type: c.type_line || '',
+              art
             };
             cardMeta[normName(c.name)] = meta;
             if (c.name && c.name.includes(' // ')) {
@@ -1540,7 +1556,7 @@
     // =========================================================================
     // NAVIGATION & RENDER
     // =========================================================================
-    const LEAST_PLAYED_QUIPS = ["Dust off {d}?", "{d} misses you.", "Run {d} tonight?", "Show {d} some love!", "{d} is feeling left out.", "Give {d} a turn!", "Time to sleeve up {d}?", "{d} wants a game.", "{d} is gathering dust.", "Take {d} for a spin!", "Justice for {d}!", "{d} deserves a night out.", "Remember {d}? Play it!", "Unbench {d} tonight!", "{d} is staring at you.", "Give {d} the wheel!", "When did {d} last win?", "{d} needs some table time.", "Free {d} from the box!", "{d} is begging to shuffle.", "Put {d} in the spotlight!", "{d} didn't ask to sit out.", "Let {d} cook tonight!", "{d} is ready when you are.", "Don't ghost {d}.", "One game with {d}?", "{d} is crying in its sleeve.", "Time for a {d} comeback!", "Crack out {d} tonight!", "Stop ignoring {d}!", "{d} wants its rematch.", "Give {d} a fighting chance!", "{d} is overdue a shuffle.", "Let {d} off the bench!", "Your pod fears {d}.", "Surprise them with {d}!", "{d} has been too quiet.", "Wake up {d}!", "Bring {d} out of hiding!", "{d} owes you a win.", "Test your luck with {d}.", "{d} wants pizza night too!", "Shuffle {d} next?", "Poor {d} needs reps.", "Send {d} into battle!", "{d} is plotting something.", "Treat yourself to {d}!", "Go on, play {d}!", "Give {d} its moment.", "{d} is calling dibs!", "{d} heard you have a free slot.", "Let {d} stretch its legs!", "{d} still has sleeves for a reason.", "Ever thought about playing {d}?", "{d} wants to turn sideways.", "Give {d} another shot!", "{d} promises a good draw.", "Roll the dice with {d}!", "Bet you forgot about {d}.", "{d} is ready to make friends.", "{d} is ready to lose friends.", "Bring {d} back into rotation!", "Queue up {d} next!", "{d} is knocking on the deckbox.", "{d} wants to see the sun.", "Give {d} its flowers!", "How about a round with {d}?", "{d} is itching for turn one.", "Trust the process with {d}.", "No excuses—play {d}!", "{d} feels like the middle child.", "Give {d} some main-character energy!", "Time to remind them about {d}.", "Tap some mana with {d}!", "{d} wants a piece of the action.", "Dust hasn't even settled on {d}—play it!", "{d} is warm-up material tonight.", "Why is {d} still in the bag?", "Do {d} a solid tonight.", "Slide {d} onto the playmat!", "{d} won't shuffle itself.", "Give {d} a fresh start!", "{d} has unfinished business.", "Show the pod what {d} does!", "Your inner voice says play {d}.", "{d} is feeling underappreciated.", "Let {d} chase a comeback!", "Grab {d} before someone else picks.", "{d} wants to cast its commander!", "Make tonight a {d} night.", "{d} is silently judging your picks.", "{d} wants a seat at the table.", "Cut {d} some slack and play it!", "{d} deserves a podium finish.", "Unleash {d} on the pod!", "{d} says hi from the bottom.", "It's been a minute since {d}.", "{d} is hungry for cardboard wins.", "Give {d} a spin on the mat!", "Break the glass—play {d}!", "{d} is patiently waiting.", "Check if {d} still draws gas!", "Give {d} a victory lap.", "{d} misses the sound of shuffling.", "Let {d} crash the party!", "Sneak {d} into game one.", "{d} is ready for chaos!", "Don't leave {d} on read.", "{d} would love a mulligan tonight.", "Bring {d} to the Friday table!", "{d} says you won't regret it.", "Test drive {d} again!", "Put {d} back on the map!", "{d} is feeling awfully lonely.", "Let {d} earn its keep!", "Time to pilot {d} again.", "{d} wants to draw seven.", "Skip the usual—grab {d}!", "{d} is waiting for its cue.", "Give {d} a chance to shine!", "{d} didn't sleeve itself for nothing.", "Run it back with {d}!", "Let {d} stir the pot tonight.", "{d} is eyeing the command zone.", "{d} deserves a better record.", "Put some miles on {d}!", "Take {d} off the shelf tonight.", "{d} wants a rematch right now.", "Try {d} while the pizza's hot!", "Flip a coin—if it's heads, {d}.", "{d} is begging for a Sol Ring.", "Let {d} flex a little!", "Be brave and pull out {d}.", "{d} still slaps, probably.", "Give {d} the respect it earned!", "{d} is ready to cause problems.", "No more bench time for {d}!", "Let {d} surprise the table.", "Your library card says play {d}.", "{d} needs fresh combat damage.", "Shake things up with {d}!", "{d} is a sleeper pick tonight.", "Give {d} a proper outing!", "Play {d} or draw a sad card.", "{d} wants to see turn ten.", "Help {d} climb the stats!", "Give {d} a warm welcome back.", "Don't sleep on {d}!", "Pull {d} out of retirement!", "{d} wants a dramatic finish.", "Let {d} have its revenge arc!", "{d} is calling from the backpack.", "Put {d} in the driver's seat!", "See if {d} still has the juice.", "{d} wants to swing for lethal!", "Give {d} one honest game.", "Tonight feels very {d}-coded.", "Roll with {d} for a change!", "{d} deserves more than zero love.", "Pop the lid on {d} tonight!", "Let {d} prove the doubters wrong!", "{d} wants its share of the wins.", "Try keeping a seven with {d}!", "{d} is overdue for a top-deck.", "Give {d} the spotlight once!", "Stop sidelining {d}.", "{d} wants to top the leaderboard.", "Play {d} and enjoy the ride!", "{d} is practically waving at you.", "Bring {d} into the mix!", "{d} says shuffle up already.", "Give {d} a second wind!", "Time to dust the box off {d}.", "{d} wants a shot at the crown!", "Your pod isn't ready for {d}.", "Take {d} out for a breather!", "Keep it fresh—play {d}!", "{d} is tired of spectating.", "Hand the keys to {d} tonight!", "{d} wants one more miracle draw.", "Give {d} a friendly game.", "{d} is counting the nights missed.", "Let {d} join the party!", "Make room for {d} tonight.", "{d} has jokes—bring it out!", "Bet {d} steals a game tonight.", "Let {d} do its weird thing!", "{d} wants a turn in the sun.", "Crack the sleeves on {d}!", "Give {d} a little airtime.", "{d} is ready for a comeback!", "Shuffle {d} before you overthink it.", "Play {d} and blame the wheel.", "{d} needs some love on the stats.", "Let {d} show off tonight!", "Don't leave {d} hanging.", "{d} wants to flip the script!", "Give {d} a wild night!", "Take {d} off the bench tonight!", "{d} is due for something crazy."];
+    const LEAST_PLAYED_QUIPS = ["Dust off {d}?", "{d} misses you.", "Run {d} tonight?", "Show {d} some love!", "{d} is feeling left out.", "Give {d} a turn!", "Time to sleeve up {d}?", "{d} wants a game.", "{d} is gathering dust.", "Take {d} for a spin!", "Justice for {d}!", "{d} deserves a night out.", "Remember {d}? Play it!", "Unbench {d} tonight!", "{d} is staring at you.", "Give {d} the wheel!", "When did {d} last win?", "{d} needs some table time.", "Free {d} from the box!", "{d} is begging to shuffle.", "Put {d} in the spotlight!", "{d} didn't ask to sit out.", "Let {d} cook tonight!", "{d} is ready when you are.", "Don't ghost {d}.", "One game with {d}?", "{d} is crying in its sleeve.", "Time for a {d} comeback!", "Crack out {d} tonight!", "Stop ignoring {d}!", "{d} wants its rematch.", "Give {d} a fighting chance!", "{d} is overdue a shuffle.", "Let {d} off the bench!", "Your pod fears {d}.", "Surprise them with {d}!", "{d} has been too quiet.", "Wake up {d}!", "Bring {d} out of hiding!", "{d} owes you a win.", "Test your luck with {d}.", "{d} wants pizza night too!", "Shuffle {d} next?", "Poor {d} needs reps.", "Send {d} into battle!", "{d} is plotting something.", "Treat yourself to {d}!", "Go on, play {d}!", "Give {d} its moment.", "{d} is calling dibs!", "{d} heard you have a free slot.", "Let {d} stretch its legs!", "{d} still has sleeves for a reason.", "Ever thought about playing {d}?", "{d} wants to turn sideways.", "Give {d} another shot!", "{d} promises a good draw.", "Roll the dice with {d}!", "Bet you forgot about {d}.", "{d} is ready to make friends.", "{d} is ready to lose friends.", "Bring {d} back into rotation!", "Queue up {d} next!", "{d} is knocking on the deckbox.", "{d} wants to see the sun.", "Give {d} its flowers!", "How about a round with {d}?", "{d} is itching for turn one.", "Trust the process with {d}.", "No excuses\u2014play {d}!", "{d} feels like the middle child.", "Give {d} some main-character energy!", "Time to remind them about {d}.", "Tap some mana with {d}!", "{d} wants a piece of the action.", "Dust hasn't even settled on {d}\u2014play it!", "{d} is warm-up material tonight.", "Why is {d} still in the bag?", "Do {d} a solid tonight.", "Slide {d} onto the playmat!", "{d} won't shuffle itself.", "Give {d} a fresh start!", "{d} has unfinished business.", "Show the pod what {d} does!", "Your inner voice says play {d}.", "{d} is feeling underappreciated.", "Let {d} chase a comeback!", "Grab {d} before someone else picks.", "{d} wants to cast its commander!", "Make tonight a {d} night.", "{d} is silently judging your picks.", "{d} wants a seat at the table.", "Cut {d} some slack and play it!", "{d} deserves a podium finish.", "Unleash {d} on the pod!", "{d} says hi from the bottom.", "It's been a minute since {d}.", "{d} is hungry for cardboard wins.", "Give {d} a spin on the mat!", "Break the glass\u2014play {d}!", "{d} is patiently waiting.", "Check if {d} still draws gas!", "Give {d} a victory lap.", "{d} misses the sound of shuffling.", "Let {d} crash the party!", "Sneak {d} into game one.", "{d} is ready for chaos!", "Don't leave {d} on read.", "{d} would love a mulligan tonight.", "Bring {d} to the Friday table!", "{d} says you won't regret it.", "Test drive {d} again!", "Put {d} back on the map!", "{d} is feeling awfully lonely.", "Let {d} earn its keep!", "Time to pilot {d} again.", "{d} wants to draw seven.", "Skip the usual\u2014grab {d}!", "{d} is waiting for its cue.", "Give {d} a chance to shine!", "{d} didn't sleeve itself for nothing.", "Run it back with {d}!", "Let {d} stir the pot tonight.", "{d} is eyeing the command zone.", "{d} deserves a better record.", "Put some miles on {d}!", "Take {d} off the shelf tonight.", "{d} wants a rematch right now.", "Try {d} while the pizza's hot!", "Flip a coin\u2014if it's heads, {d}.", "{d} is begging for a Sol Ring.", "Let {d} flex a little!", "Be brave and pull out {d}.", "{d} still slaps, probably.", "Give {d} the respect it earned!", "{d} is ready to cause problems.", "No more bench time for {d}!", "Let {d} surprise the table.", "Your library card says play {d}.", "{d} needs fresh combat damage.", "Shake things up with {d}!", "{d} is a sleeper pick tonight.", "Give {d} a proper outing!", "Play {d} or draw a sad card.", "{d} wants to see turn ten.", "Help {d} climb the stats!", "Give {d} a warm welcome back.", "Don't sleep on {d}!", "Pull {d} out of retirement!", "{d} wants a dramatic finish.", "Let {d} have its revenge arc!", "{d} is calling from the backpack.", "Put {d} in the driver's seat!", "See if {d} still has the juice.", "{d} wants to swing for lethal!", "Give {d} one honest game.", "Tonight feels very {d}-coded.", "Roll with {d} for a change!", "{d} deserves more than zero love.", "Pop the lid on {d} tonight!", "Let {d} prove the doubters wrong!", "{d} wants its share of the wins.", "Try keeping a seven with {d}!", "{d} is overdue for a top-deck.", "Give {d} the spotlight once!", "Stop sidelining {d}.", "{d} wants to top the leaderboard.", "Play {d} and enjoy the ride!", "{d} is practically waving at you.", "Bring {d} into the mix!", "{d} says shuffle up already.", "Give {d} a second wind!", "Time to dust the box off {d}.", "{d} wants a shot at the crown!", "Your pod isn't ready for {d}.", "Take {d} out for a breather!", "Keep it fresh\u2014play {d}!", "{d} is tired of spectating.", "Hand the keys to {d} tonight!", "{d} wants one more miracle draw.", "Give {d} a friendly game.", "{d} is counting the nights missed.", "Let {d} join the party!", "Make room for {d} tonight.", "{d} has jokes\u2014bring it out!", "Bet {d} steals a game tonight.", "Let {d} do its weird thing!", "{d} wants a turn in the sun.", "Crack the sleeves on {d}!", "Give {d} a little airtime.", "{d} is ready for a comeback!", "Shuffle {d} before you overthink it.", "Play {d} and blame the wheel.", "{d} needs some love on the stats.", "Let {d} show off tonight!", "Don't leave {d} hanging.", "{d} wants to flip the script!", "Give {d} a wild night!", "Take {d} off the bench tonight!", "{d} is due for something crazy.", "{d} is ready for revenge.", "Don't leave {d} on the bench!", "{d} wants the spotlight.", "One more game with {d}?", "{d} has unfinished business.", "Bring {d} out of retirement!", "{d} promises good topdecks.", "Queue up {d} next round.", "{d} is itching to shuffle.", "{d} deserves a pod tonight.", "Keep it spicy\u2014play {d}.", "{d} says shuffle up!", "Dust off {d}'s sleeves.", "{d} is overdue for a win.", "Slide {d} to the front.", "{d} wants its turn one.", "Give {d} a fighting chance.", "{d} misses the command zone.", "Take {d} for a spin!", "{d} is warmed up and waiting.", "Unbox {d} tonight.", "{d} is begging for mana.", "{d} wants a rematch.", "Give {d} the opening hand.", "Sleeves up\u2014{d} is next.", "Let {d} cook tonight.", "Take {d} off the shelf!", "{d} feels dangerously ready.", "Put {d} on the playmat.", "Tap lands with {d}?", "Show the table {d}!", "{d} refuses to be retired.", "Don't sleep on {d}.", "{d} wants first blood.", "Break the rust off {d}.", "Roll {d} out tonight!", "{d} is craving a Sol Ring.", "Give {d} its victory lap."];
     const STATS_WR_QUIPS = {"none": ["Zero games, zero salt.", "Log a game to start flexing!", "Still undefeated (technically).", "Waiting on game night.", "No L's on record yet!", "Fresh slate—go make memories.", "Empty scoreboard, full potential.", "Shuffle up to wake these stats.", "Clean sheet so far!", "Your legend starts with game one.", "No wins, no losses, just vibes.", "Ready whenever the pod is.", "Log your first match tonight!", "The dice are waiting.", "Stats are hungry—feed them!", "Not a single scoop on file.", "Mystery skill level: active.", "Go break the seal on game one!", "Nothing logged, nothing lost.", "Your future bragging rights live here."], "low": ["It's about the friends!", "At least you had pizza.", "Just here for the vibes.", "Mana screw is totally real.", "The pod targeted you first.", "Moral victories still count!", "Character-building era.", "Blame the shuffler.", "You're the table diplomat!", "Playing for the stories, not stats.", "You definitely had lethal next turn.", "Classic victim of politics.", "Still the best company at the table.", "Land drops are overrated anyway.", "You're just sandbagging for later.", "Wait till they see the real draw.", "Every villain needs an origin story.", "At least your decks look cool!", "You passed the vibe check.", "Threat assessment was clearly broken.", "Saving all your luck for next week.", "Top-decking vibes, not answers.", "They were obviously scared of you.", "Just giving the pod a head start.", "Cardboard humility builds strength.", "One removal spell away from glory.", "Technically you stayed in the game.", "Bad luck builds great deckbuilders.", "Your comeback arc starts now!", "Keep drawing seven and believing.", "At least your sleeves match!", "Definitely got gang-tackled.", "More fun than sweating every game.", "Just testing the variance today.", "Those hands were totally keepable.", "You made them burn their counterspells!"], "midLow": ["Right around average!", "Keeping the pod humble.", "Honestly, fair Commander odds.", "Win some, scoop some.", "Perfectly balanced... almost.", "Right in the 25% sweet spot!", "Your decks stay fun to play.", "Holding your own out there!", "True casual hero energy.", "Nobody complains about your decks.", "Right where fair Magic lives.", "Pod-approved win rate!", "Winning just enough to stay dangerous.", "Healthy dose of wins and laughs.", "Everyone stays invited back!", "Just the right amount of threat.", "Winning on pure good energy.", "Fair, fun, and totally unpredictable.", "Never count you out at turn eight.", "Peak four-player balance.", "Playing the social game properly.", "You keep every table interesting.", "Solid ground for a comeback run.", "Living the honest Commander life.", "Right in the middle of the pack.", "Good decks, great games.", "Always in the conversation!", "Sneaking wins when nobody looks.", "Clean records, zero pubstomping.", "Respectable grind right there.", "Enough wins to keep smiling!", "Flying smoothly under the radar.", "You make people work for it.", "Balanced like a good mana curve.", "Fair fights make the best wins!", "Just warming up the engine."], "solid": ["Doing alright!", "Quietly running the table.", "Steady threat every game.", "Respectable table presence!", "Pod definitely notices you.", "Consistent heat right there.", "Playing tight, winning clean!", "Your deckbuilding is working.", "Bragging rights secured!", "Solid scoreboard energy.", "Winning more than your fair share.", "Your table instincts are dialed in.", "The pod is taking notes.", "Strongly outpacing the odds!", "Clean lines and timely answers.", "You clearly read the board state.", "Definitely a dangerous seat.", "Showing up with real heat!", "Turning cardboard into victories.", "Tough to knock out early.", "Keeping the winning streak warm.", "Always a contender at turn seven.", "Your brewing skills show here.", "Reliable closer at the table!", "Making smart mulligans pay off.", "Strong presence every game night.", "Above average and climbing!", "The pod needs better removal.", "Sharp plays, strong finish.", "You're the dark horse favorite.", "Consistently converting good starts.", "Clearly doing something right!", "Winning with style and timing.", "Always bringing the right deck.", "Numbers are trending your way!", "Quietly stacking those W's."], "hot": ["Certified menace!", "Archenemy status unlocked.", "Hope your pod runs removal!", "They should probably gang up.", "Save some wins for friends!", "Pubstomper allegations incoming.", "Your sleeves are glowing!", "Playing on hard mode? Nope.", "Table boss energy!", "You're the reason people run wipes.", "Absolute menace to society.", "Officially on the target list!", "Three-on-one is just fair now.", "Stop checking their life totals.", "They're sideboarding against you.", "Every top-deck is apparently gas.", "Winning like it's a side quest.", "Your pod is sweating already.", "Heavy is the cardboard crown!", "You've earned the archenemy hat.", "Playing politics on easy mode.", "Hot streak alert at the table!", "Somehow always have the answer.", "Leave a little hope for the pod.", "Built different, sleeved sharper.", "Your win column is flexing.", "Everyone keeps reading your commander.", "Table alarm bells are ringing!", "Threat level: definitely midnight.", "Crushing the four-player math.", "Always one step ahead.", "You're collecting salt tonight!", "Dominant run—keep it rolling!", "That's a scary-good ratio.", "Are you even taking damage?", "Your deckboxes radiate power."], "menace": ["Call a judge, that's illegal!", "Are they even fighting back?", "Official villain of the pod.", "Might need a lower bracket!", "Check your friends are okay.", "Unstoppable cardboard energy!", "Straight to the hall of fame.", "Okay, share the decklist!", "Final boss music starts playing.", "Mercy is not in your decklist.", "Pod is forming an emergency pact.", "Did you stack your deck? Kidding!", "Winning at genuinely absurd rates.", "Might be time for a jank deck.", "Your luck needs to be studied.", "Save the pod some dignity!", "Absolute unit of a record.", "Even the shuffler fears you.", "Nobody wants to sit across from you.", "That win rate is pure comedy.", "Unbeatable cardboard wizardry!", "They're googling your counters now.", "Hand over the trophy already.", "Are you playing a different format?", "Record belongs in a museum!", "Maximum threat, minimum chill.", "They're begging for a board wipe.", "Someone check those dice rolls!", "Certified pod legend right here.", "Running laps around the table!", "You win even when you mull to five.", "Too hot for casual Friday!", "Legend says you never miss land.", "Unrivaled tabletop dominance!", "The math says you're terrifying.", "Simply built to close games!"]};
 
     function pickLocalRand(arr) {
@@ -1554,6 +1570,56 @@
       return arr[Math.floor(r * arr.length)];
     }
 
+    const OPP_DECK_QUIPS = {"beatOften": ["{d} vs {o}? Spicy rematch!", "Flex {d} against {o} again?", "Keep the streak alive vs {o}.", "{o} won't see {d} coming.", "Run it back against {o}?", "{d} stays undefeated vs {o}?", "{o} already dreads {d}.", "Line up {d} across from {o}.", "Time to test {o} with {d}.", "Make it another W over {o}."], "loseOften": ["{d} wants revenge on {o}.", "Time to settle up with {o}!", "Bring {d} to stop {o}.", "Still owe {o} a payback game.", "Ready to topple {o} tonight?", "Flip the script on {o} w/ {d}.", "{d} is built to crack {o}.", "Tonight {o} goes down.", "Redemption arc vs {o}!", "No free wins for {o} tonight."], "tieOften": ["Break the tie with {o}!", "{d} vs {o} \u2014 no draws this time.", "Settle the deadlock with {o}.", "Rubber match vs {o}?", "You and {o} need a winner!", "End the stalemate with {o}.", "No handshakes vs {o}\u2014play {d}!", "{d} wants the edge over {o}.", "One decisive win vs {o}?", "Decide it once and for all vs {o}."], "mostPlayed": ["Another round with {o}?", "{d} knows {o}'s tricks by now.", "Classic pod matchup: vs {o}.", "Ready for game night with {o}?", "Always a battle against {o}.", "Same table, same rival: {o}.", "{d} is ready for {o} again.", "Pod classic loading: vs {o}.", "Back for another clash w/ {o}.", "{o} knows {d} by heart now."]};
+    const OPP_STATS_QUIPS = {"beatOften": ["{o} fears your deck box.", "Living rent-free in {o}'s head.", "Still farming wins off {o}.", "You've got {o}'s number!", "{o} needs a bigger board wipe.", "Hot hand against {o} lately.", "Calling the topdeck vs {o}.", "{o} keeps walking into it.", "Friendly reminder: you own {o}.", "Keep {o} on the invite list!", "You've been cooking {o}.", "{o} is filing a complaint.", "Clean sweep energy vs {o}.", "Keep stacking W's on {o}.", "{o} might need a deck upgrade.", "Zero mercy for {o}!", "Textbook reads against {o}.", "{o} can't solve your board.", "Out-valuing {o} every night.", "Your lucky charm: playing {o}."], "loseOften": ["Nemesis spotted: {o}.", "{o} keeps stealing the crown.", "Owed a rematch by {o}.", "Watch out for {o}'s combos!", "{o} is the final boss.", "Time to tune against {o}.", "Public enemy #1: {o}.", "Plot twist: beat {o} next!", "{o} stays rent-free on top.", "Target {o} early next time.", "{o} owns the rematch rights.", "Still figuring out {o}'s deck.", "{o} keeps hitting the topdeck.", "Bring more removal for {o}!", "Certified raid boss: {o}.", "Owe {o} a sneaky combat trick.", "Time to counterspell {o}.", "{o} is ahead on points.", "Keep an eye on {o}'s mana.", "Next session belongs to you vs {o}."], "tieOften": ["Deadlocked with {o} again.", "You and {o} love a draw.", "Evenly matched with {o}!", "Coin flip rivalry with {o}.", "Somebody break the {o} tie.", "Too close to call vs {o}.", "Neck and neck with {o}.", "Shared custody of the win w/ {o}.", "Forever tied with {o}!", "Needs a sudden-death vs {o}.", "Split decision city with {o}.", "Nobody blinks against {o}.", "Infinite stalemate w/ {o}.", "Balanced like Thanos vs {o}.", "Trade punches all day w/ {o}.", "Flip a coin? Just play {o}.", "Dead heat alert: you & {o}.", "Mirror-match energy with {o}.", "Mutual board wipe club w/ {o}.", "Overtime required vs {o}!"], "mostPlayed": ["Favorite rival: {o}.", "Most pod miles with {o}.", "Certified rivalry with {o}.", "Always shuffling up with {o}.", "{o} is basically your arch-rival.", "Regulars club: you & {o}.", "Endless games against {o}.", "Your stats love seeing {o}.", "Pod staple matchup: {o}.", "Knows every sleeve of {o}'s.", "Most tabled foe: {o}.", "Countless turns spent vs {o}.", "Pod legend status with {o}.", "Built a whole saga with {o}.", "Always seated across from {o}.", "Top recurring guest star: {o}.", "Lifetime rivalry badge: {o}.", "Your stats live in {o}'s pod.", "Friday nights belong to {o}.", "Unstoppable matchup: vs {o}."]};
+    const PICKER_QUIPS = ["Spin to pick your next game", "Let the wheel call it!", "No take-backs on this spin.", "Trust the orange slice.", "Fate picks your commander.", "Skip the indecision\u2014spin!", "May the wheel favor you.", "Spin it like a Sol Ring.", "Shuffle vibes, wheel edition.", "Let RNG decide tonight.", "One spin, zero regrets.", "Command zone roulette!", "Which deck gets the crown?", "Give the wheel a flick.", "Randomness saves game night.", "Stop staring\u2014just spin!", "Pod awaits your pick.", "Winner gets the first turn.", "Destiny is one flick away.", "Spin first, mulligan later.", "Pick smart or spin wild.", "No salt if the wheel picks it.", "Least-played deserves love.", "Time to test your luck!", "Roll the slice of destiny.", "No peeking\u2014just spin!", "The wheel knows best.", "One flick, new story.", "Let gravity pick your deck.", "Spin hard, shuffle clean.", "Ready the opening seven!", "Good luck, have fun!", "Who's on turn one tonight?", "Fresh spin, fresh threat.", "Pick your chaos engine.", "Let the pips decide.", "Time to gamble on fun.", "Flick for instant karma.", "Surprise the whole table.", "Out of ideas? Spin away!", "Which pile wins tonight?", "Cue the dramatic spin\u2026", "Trust your lucky thumb.", "Commander wheel says go!", "Settle the debate in 1 spin."];
+    const OPP_PICKER_QUIPS = {"beatOften": ["Spin to defend your title vs {o}.", "Let fate pick your answer to {o}.", "Keep the heat on {o}!", "Spin for the {o} rematch.", "Wheel vs {o}: stay hot!", "Random deck, same {o} outcome?", "Spin to test {o} with something new.", "Let RNG troll {o} tonight.", "Fresh challenger for {o}!"], "loseOften": ["Spin for your {o} revenge pick!", "Need a counter to {o}? Spin!", "Time to dethrone {o}\u2014flick it.", "Let RNG hunt {o} tonight.", "Spin a fresh plan for {o}.", "Somewhere here beats {o}\u2026", "Hunt {o} with a wild pick!", "Let the wheel avenge you vs {o}.", "Surprise pick incoming for {o}!"], "tieOften": ["Spin to break the tie with {o}.", "Pick the {o} tiebreaker!", "No more draws with {o}\u2014spin.", "Roll a tiebreaker for {o}!", "Spin to settle {o} tonight.", "Fresh odds against {o}.", "Break the {o} curse\u2014spin!", "Tiebreaker roulette vs {o}."], "mostPlayed": ["Next chapter vs {o}\u2014spin!", "Classic round vs {o} incoming.", "Another showdown with {o}!", "Shuffle up against {o}!", "Round 99 vs {o}\u2014spin!", "Spice up the {o} matchup.", "Something new for {o} tonight.", "Keep {o} guessing with a spin.", "Classic pod night w/ {o}!"]};
+
+    function getTopOpponentQuip(pools) {
+      const map = new Map();
+      (state.decks || []).forEach(d => {
+        (d.results || []).forEach(r => {
+          if (!Array.isArray(r.opponents) || !r.opponents.length) return;
+          const seen = new Set();
+          r.opponents.forEach(raw => {
+            const name = String(raw || '').trim();
+            if (!name) return;
+            const k = name.toLowerCase();
+            if (seen.has(k)) return;
+            seen.add(k);
+            let e = map.get(k);
+            if (!e) { e = { name, w: 0, l: 0, d: 0, total: 0 }; map.set(k, e); }
+            if (r.outcome === 'W') e.w += 1;
+            else if (r.outcome === 'L') e.l += 1;
+            else if (r.outcome === 'D') e.d += 1;
+            e.total += 1;
+          });
+        });
+      });
+      const list = Array.from(map.values());
+      if (!list.length) return null;
+      const candidates = [];
+      const topW = [...list].filter(o => o.w > 0).sort((a, b) => b.w - a.w || b.total - a.total)[0];
+      const topL = [...list].filter(o => o.l > 0).sort((a, b) => b.l - a.l || b.total - a.total)[0];
+      const topD = [...list].filter(o => o.d > 0).sort((a, b) => b.d - a.d || b.total - a.total)[0];
+      const topG = [...list].sort((a, b) => b.total - a.total)[0];
+      if (topW && pools.beatOften) candidates.push({ pool: pools.beatOften, opp: topW.name });
+      if (topL && pools.loseOften) candidates.push({ pool: pools.loseOften, opp: topL.name });
+      if (topD && pools.tieOften) candidates.push({ pool: pools.tieOften, opp: topD.name });
+      if (topG && pools.mostPlayed) candidates.push({ pool: pools.mostPlayed, opp: topG.name });
+      if (!candidates.length) return null;
+      const chosen = pickLocalRand(candidates);
+      return pickLocalRand(chosen.pool).replace('{o}', chosen.opp);
+    }
+
+    function getPickerQuip() {
+      if (Math.random() < 0.45) {
+        const oq = getTopOpponentQuip(OPP_PICKER_QUIPS);
+        if (oq) return oq;
+      }
+      return pickLocalRand(PICKER_QUIPS);
+    }
+
     function getStatsQuip() {
       let w = 0, l = 0, d = 0;
       state.decks.forEach(deck => {
@@ -1562,6 +1628,10 @@
       });
       const total = w + l + d;
       if (!total) return pickLocalRand(STATS_WR_QUIPS.none);
+      if (Math.random() < 0.45) {
+        const oq = getTopOpponentQuip(OPP_STATS_QUIPS);
+        if (oq) return oq;
+      }
       const pct = (w / total) * 100;
       if (pct < 25) return pickLocalRand(STATS_WR_QUIPS.low);
       if (pct < 40) return pickLocalRand(STATS_WR_QUIPS.midLow);
@@ -1615,7 +1685,8 @@
           const inPlay = state.decks.filter(d => !d.outOfPlay);
           const leastPool = inPlay.length ? inPlay : state.decks;
           const least = [...leastPool].sort((a, b) => (a.results?.length || 0) - (b.results?.length || 0) || a.name.localeCompare(b.name))[0];
-          const q = pickLocalRand(LEAST_PLAYED_QUIPS);
+          const oq = Math.random() < 0.35 ? getTopOpponentQuip(OPP_DECK_QUIPS) : null;
+          const q = oq || pickLocalRand(LEAST_PLAYED_QUIPS);
           sub.textContent = q.replace('{d}', getDeckLabel(least));
           sub.className = 'truncate text-[11px] text-[#f5b82e] cursor-pointer';
           sub.onclick = () => { activeSub = 'cards'; go('detail', least.id); };
@@ -1646,7 +1717,7 @@
       } else if (view === 'picker') {
         title.className = 'hidden brand-title truncate text-[22px] leading-tight text-[#ff922b]';
         title.textContent = 'DECK PICKER';
-        sub.textContent = 'Spin to pick your next game';
+        sub.textContent = getPickerQuip();
         sub.className = 'truncate text-[11px] text-[#a7b8a1]';
         sub.onclick = null;
         renderPicker();
@@ -1661,25 +1732,57 @@
       if (_cmdMetaInFlight) return;
       if (forceRetry) _attemptedCmdMeta.clear();
       const missing = [];
+      const missingArtOnly = [];
       const seen = new Set();
       (state.decks || []).forEach(d => {
         [d.commander, d.partnerCommander].filter(Boolean).forEach(n => {
           const k = normName(n);
-          if (!cardMeta[k] && !_attemptedCmdMeta.has(k) && !seen.has(k)) {
+          if (_attemptedCmdMeta.has(k) || seen.has(k)) return;
+          if (!cardMeta[k]) {
             seen.add(k);
             missing.push(n);
+          } else if (!cardMeta[k].art) {
+            seen.add(k);
+            missingArtOnly.push(n);
           }
         });
       });
-      if (!missing.length) return;
-      missing.forEach(n => _attemptedCmdMeta.add(normName(n)));
+      const allToFetch = [...missing, ...missingArtOnly];
+      if (!allToFetch.length) return;
+      allToFetch.forEach(n => _attemptedCmdMeta.add(normName(n)));
       _cmdMetaInFlight = true;
-      ensureCardMeta(missing).then(() => {
+      (async () => {
+        if (missing.length) await ensureCardMeta(missing);
+        if (missingArtOnly.length) {
+          let changed = false;
+          try {
+            const resp = await fetch('https://api.scryfall.com/cards/collection', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ identifiers: missingArtOnly.slice(0, 70).map(name => ({ name })) })
+            });
+            if (resp.ok) {
+              const json = await resp.json();
+              (json.data || []).forEach(c => {
+                const art = (c.image_uris && (c.image_uris.art_crop || c.image_uris.small))
+                  || (Array.isArray(c.card_faces) && c.card_faces[0] && c.card_faces[0].image_uris && (c.card_faces[0].image_uris.art_crop || c.card_faces[0].image_uris.small))
+                  || '';
+                if (!art) return;
+                const k = normName(c.name);
+                if (cardMeta[k]) { cardMeta[k].art = art; changed = true; }
+                if (c.name && c.name.includes(' // ')) {
+                  const k0 = normName(c.name.split(' // ')[0]);
+                  if (cardMeta[k0]) { cardMeta[k0].art = art; changed = true; }
+                }
+              });
+            }
+          } catch (_) {}
+          if (changed) saveCardMeta();
+        }
+      })().finally(() => {
         _cmdMetaInFlight = false;
         if (currentView === 'decks') renderDecksList();
         else if (currentView === 'picker' && !pickerSpinning) drawPickerWheel(getPickerSlices());
-      }).catch(() => {
-        _cmdMetaInFlight = false;
       });
     }
 
@@ -1717,35 +1820,68 @@
         const totalCards = cardTotal(deck);
         const wishCount = (deck.wishlist || []).length;
         const br = calcDeckBracketInfo(deck);
+        const cmdName = deck.commander || deck.name || '';
+        const cmdMeta = cardMeta[normName(cmdName)];
+        const cmdArt = (cmdMeta && cmdMeta.art) ? cmdMeta.art : '';
         const pipsHtml = getDeckColorCodes(deck).map(code => {
           const src = MANA_PIP_SRCS[code];
           return src ? `<img src="${src}" alt="${code}" title="${code}" class="h-4 w-4 shrink-0 rounded-full object-cover ring-1 ring-black/40" />` : '';
         }).join('');
         return `
-          <button data-open-deck="${deck.id}" class="tap block w-full rounded-2xl border border-line bg-card p-4 text-left transition hover:border-slate-600 ${deck.outOfPlay ? 'opacity-60' : ''}">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <h2 class="truncate text-base font-bold text-white">${esc(deck.name)}${(deck.isSample || deck.source === 'Sample') ? ' <span class="text-xs font-semibold text-[#f5b82e]">(SAMPLE)</span>' : ''}${deck.outOfPlay ? ' <span class="text-[11px] font-semibold text-[#9cb096]">(OUT OF PLAY)</span>' : ''}</h2>
-                  ${pipsHtml ? `<span class="inline-flex shrink-0 items-center gap-0.5">${pipsHtml}</span>` : ''}
+          <div data-open-deck="${deck.id}" role="button" tabindex="0" class="tap cursor-pointer block w-full rounded-2xl border border-line bg-card p-3.5 text-left transition hover:border-slate-600 ${deck.outOfPlay ? 'opacity-60' : ''}">
+            <div class="flex items-center gap-3">
+              <button type="button" data-cmd-preview="${deck.id}" aria-label="View ${esc(cmdName)} card" class="tap relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#f5b82e]/35 bg-elev flex items-center justify-center">
+                ${cmdArt
+                  ? `<img src="${esc(cmdArt)}" alt="${esc(cmdName)}" class="h-full w-full object-cover object-top" loading="lazy" />`
+                  : `<i data-lucide="image" class="h-5 w-5 text-[#6e8269]"></i>`}
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <h2 class="truncate text-base font-bold text-white">${esc(deck.name)}${(deck.isSample || deck.source === 'Sample') ? ' <span class="text-xs font-semibold text-[#f5b82e]">(SAMPLE)</span>' : ''}${deck.outOfPlay ? ' <span class="text-[11px] font-semibold text-[#9cb096]">(OUT OF PLAY)</span>' : ''}</h2>
+                      ${pipsHtml ? `<span class="inline-flex shrink-0 items-center gap-0.5">${pipsHtml}</span>` : ''}
+                    </div>
+                    <p class="truncate text-xs text-[#f5b82e]/90 mt-0.5">${esc(deck.partnerCommander ? `${deck.commander} + ${deck.partnerCommander}` : (deck.commander || 'No commander set'))}</p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <div class="text-lg font-extrabold leading-tight ${st.wr === null ? 'text-[#6e8269]' : 'text-white'}">${st.wr === null ? '—' : st.wr + '%'}</div>
+                    <div class="text-[10px] font-medium text-[#9cb096]">${st.w}W · ${st.l}L · ${st.d}D</div>
+                  </div>
                 </div>
-                <p class="truncate text-xs text-[#f5b82e]/90 mt-0.5">${esc(deck.partnerCommander ? `${deck.commander} + ${deck.partnerCommander}` : (deck.commander || 'No commander set'))}</p>
-              </div>
-              <div class="shrink-0 text-right">
-                <div class="text-lg font-extrabold ${st.wr === null ? 'text-[#6e8269]' : 'text-white'}">${st.wr === null ? '—' : st.wr + '%'}</div>
-                <div class="text-[11px] font-medium text-[#9cb096]">${st.w}W · ${st.l}L · ${st.d}D</div>
+                <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#9cb096]">
+                  <div class="flex items-center gap-2 truncate">
+                    <span>${totalCards} cards</span>
+                    ${wishCount ? `<span>· ${wishCount} wishlist</span>` : ''}
+                  </div>
+                  <span class="shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${br.meta.cls}">${br.meta.short}${br.isManual ? '' : ' est.'}${br.belowEst ? ' ⚠' : ''}</span>
+                </div>
               </div>
             </div>
-            <div class="mt-3 flex items-center justify-between gap-2 text-[11px] text-[#9cb096]">
-              <div class="flex items-center gap-3">
-                <span>${totalCards} cards</span>
-                ${wishCount ? `<span>· ${wishCount} wishlist</span>` : ''}
-              </div>
-              <span class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${br.meta.cls}">${br.meta.short}${br.isManual ? '' : ' est.'}${br.belowEst ? ' ⚠' : ''}</span>
-            </div>
-          </button>
+          </div>
         `;
       }).join('');
+
+      list.querySelectorAll('[data-cmd-preview]').forEach(thumb => {
+        thumb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const deck = getDeck(thumb.dataset.cmdPreview);
+          if (!deck) return;
+          const cmdEntries = [];
+          const findCard = nm => (deck.cards || []).find(c => normName(c.name) === normName(nm));
+          [deck.commander, deck.partnerCommander].filter(Boolean).forEach(nm => {
+            const c = findCard(nm);
+            cmdEntries.push({
+              name: nm,
+              finish: c ? (c.etched ? 'etched' : (c.foil ? 'foil' : 'normal')) : 'normal',
+              set: c ? (c.set || '') : '',
+              cn: c ? (c.cn || '') : ''
+            });
+          });
+          if (!cmdEntries.length) cmdEntries.push({ name: deck.name, finish: 'normal', set: '', cn: '' });
+          openCardPreviewModal(cmdEntries[0].name, cmdEntries[0].finish, cmdEntries[0].set, cmdEntries[0].cn, cmdEntries, 0);
+        });
+      });
 
       list.querySelectorAll('[data-open-deck]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1753,6 +1889,7 @@
           go('detail', btn.dataset.openDeck);
         });
       });
+      if (window.lucide) lucide.createIcons();
       prefetchCommanderColors();
     }
 
@@ -1948,7 +2085,14 @@
 
       container.innerHTML = html;
 
-      container.querySelectorAll('[data-preview-card]').forEach(btn => {
+      const previewButtons = Array.from(container.querySelectorAll('[data-preview-card]'));
+      const previewItems = previewButtons.map(b => ({
+        name: b.dataset.previewCard,
+        finish: b.dataset.finish || 'normal',
+        set: b.dataset.set || '',
+        cn: b.dataset.cn || ''
+      }));
+      previewButtons.forEach((btn, idx) => {
         const cardId = btn.dataset.cardId || '';
         const isRealCard = cardId && !cardId.startsWith('virtual_');
         let pressTimer = null;
@@ -1995,7 +2139,7 @@
             didLongPress = false;
             return;
           }
-          openCardPreviewModal(btn.dataset.previewCard, btn.dataset.finish || 'normal', btn.dataset.set || '', btn.dataset.cn || '');
+          openCardPreviewModal(btn.dataset.previewCard, btn.dataset.finish || 'normal', btn.dataset.set || '', btn.dataset.cn || '', previewItems, idx);
         });
       });
       if (window.lucide) lucide.createIcons();
@@ -2090,8 +2234,15 @@
         </div>
       `).join('');
 
-      container.querySelectorAll('[data-preview-card]').forEach(btn => {
-        btn.addEventListener('click', () => openCardPreviewModal(btn.dataset.previewCard, btn.dataset.finish || 'normal', btn.dataset.set || '', btn.dataset.cn || ''));
+      const wishPreviewBtns = Array.from(container.querySelectorAll('[data-preview-card]'));
+      const wishPreviewItems = wishPreviewBtns.map(b => ({
+        name: b.dataset.previewCard,
+        finish: b.dataset.finish || 'normal',
+        set: b.dataset.set || '',
+        cn: b.dataset.cn || ''
+      }));
+      wishPreviewBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => openCardPreviewModal(btn.dataset.previewCard, btn.dataset.finish || 'normal', btn.dataset.set || '', btn.dataset.cn || '', wishPreviewItems, idx));
       });
       container.querySelectorAll('[data-wish-move]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2281,6 +2432,115 @@
       }
       updateBackupNudge();
       renderOverallColorPie();
+      renderOpponentStats();
+    }
+
+    function renderOpponentStats() {
+      const hlBox = document.getElementById('stats-opponent-highlights');
+      const rowsBox = document.getElementById('stats-opponent-rows');
+      if (!hlBox || !rowsBox) return;
+
+      const map = new Map();
+      (state.decks || []).forEach(d => {
+        (d.results || []).forEach(r => {
+          if (!Array.isArray(r.opponents) || !r.opponents.length) return;
+          const seenInGame = new Set();
+          r.opponents.forEach(raw => {
+            const name = String(raw || '').trim();
+            if (!name) return;
+            const key = name.toLowerCase();
+            if (seenInGame.has(key)) return;
+            seenInGame.add(key);
+            let entry = map.get(key);
+            if (!entry) {
+              entry = { name, w: 0, l: 0, d: 0, total: 0 };
+              map.set(key, entry);
+            }
+            if (r.outcome === 'W') entry.w += 1;
+            else if (r.outcome === 'L') entry.l += 1;
+            else if (r.outcome === 'D') entry.d += 1;
+            entry.total += 1;
+          });
+        });
+      });
+
+      const list = Array.from(map.values()).map(o => ({
+        ...o,
+        wr: o.total ? Math.round((o.w / o.total) * 100) : 0
+      }));
+
+      if (!list.length) {
+        hlBox.innerHTML = '';
+        rowsBox.innerHTML = `<p class="text-xs text-[#9cb096]">Tag opponents when logging a Win, Loss, or Draw to unlock matchup stats.</p>`;
+        return;
+      }
+
+      const byWins = [...list].filter(o => o.w > 0).sort((a, b) => b.w - a.w || b.wr - a.wr || b.total - a.total)[0];
+      const byLosses = [...list].filter(o => o.l > 0).sort((a, b) => b.l - a.l || a.wr - b.wr || b.total - a.total)[0];
+      const byDraws = [...list].filter(o => o.d > 0).sort((a, b) => b.d - a.d || b.total - a.total)[0];
+      const byGames = [...list].sort((a, b) => b.total - a.total || b.wr - a.wr)[0];
+
+      const hlCards = [];
+      if (byWins) {
+        hlCards.push(`
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-[#6cc04a]/35 bg-[#6cc04a]/10 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-[#8ee368]">Most Wins Against</div>
+              <div class="truncate text-sm font-bold text-white">${esc(byWins.name)}</div>
+              <div class="text-[11px] text-[#a7b8a1]">${byWins.wr}% win rate (${byWins.total} game${byWins.total === 1 ? '' : 's'})</div>
+            </div>
+            <div class="shrink-0 text-right text-base font-extrabold text-[#8ee368]">${byWins.w}W</div>
+          </div>
+        `);
+      }
+      if (byLosses) {
+        hlCards.push(`
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-[#d94336]/35 bg-[#d94336]/10 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-[#ff877c]">Most Losses To</div>
+              <div class="truncate text-sm font-bold text-white">${esc(byLosses.name)}</div>
+              <div class="text-[11px] text-[#a7b8a1]">${byLosses.wr}% win rate (${byLosses.total} game${byLosses.total === 1 ? '' : 's'})</div>
+            </div>
+            <div class="shrink-0 text-right text-base font-extrabold text-[#ff877c]">${byLosses.l}L</div>
+          </div>
+        `);
+      }
+      if (byDraws) {
+        hlCards.push(`
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-[#f5b82e]/35 bg-[#f5b82e]/10 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-[#f5b82e]">Most Draws With</div>
+              <div class="truncate text-sm font-bold text-white">${esc(byDraws.name)}</div>
+              <div class="text-[11px] text-[#a7b8a1]">${byDraws.total} game${byDraws.total === 1 ? '' : 's'} logged</div>
+            </div>
+            <div class="shrink-0 text-right text-base font-extrabold text-[#f5b82e]">${byDraws.d}D</div>
+          </div>
+        `);
+      }
+      if (byGames && list.length > 1) {
+        hlCards.push(`
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-elev/70 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-[#9cb096]">Most Played Against</div>
+              <div class="truncate text-sm font-bold text-white">${esc(byGames.name)}</div>
+              <div class="text-[11px] text-[#a7b8a1]">${byGames.w}W · ${byGames.l}L · ${byGames.d}D</div>
+            </div>
+            <div class="shrink-0 text-right text-sm font-extrabold text-white">${byGames.total} ${byGames.total === 1 ? 'game' : 'games'}</div>
+          </div>
+        `);
+      }
+      hlBox.innerHTML = hlCards.join('');
+
+      const sortedRows = [...list].sort((a, b) => b.total - a.total || b.wr - a.wr || a.name.localeCompare(b.name));
+      rowsBox.innerHTML = sortedRows.map(o => `
+        <div class="flex items-center justify-between gap-3 py-2.5">
+          <div class="min-w-0">
+            <div class="truncate text-sm font-semibold text-white">${esc(o.name)}</div>
+            <div class="text-[11px] text-[#9cb096]">${o.w}W · ${o.l}L · ${o.d}D · ${o.total} game${o.total === 1 ? '' : 's'}</div>
+          </div>
+          <div class="shrink-0 text-sm font-extrabold ${o.wr >= 50 ? 'text-[#8ee368]' : 'text-[#e9ede7]'}">${o.wr}%</div>
+        </div>
+      `).join('');
     }
 
     // =========================================================================
@@ -2785,6 +3045,7 @@
                       <span class="text-xs font-bold ${cls}">${label}</span>
                       <span class="ml-2 text-xs text-[#9cb096]">${fmtDate(r.at)}</span>
                     </div>
+                    ${Array.isArray(r.opponents) && r.opponents.length ? `<p class="mt-0.5 text-[11px] font-medium text-[#f5b82e]/90 break-words">vs ${esc(r.opponents.join(', '))}</p>` : ''}
                     ${r.note ? `<p class="mt-0.5 text-[11px] text-[#d9e0d6] break-words">${esc(r.note)}</p>` : ''}
                   </div>
                   <div class="flex shrink-0 items-center gap-0.5">
@@ -2890,68 +3151,87 @@
       return FALLBACK_FX[CURRENCY_CODE] || 1;
     }
 
-    async function openCardPreviewModal(cardName, finish = 'normal', setCode = '', cn = '') {
+    let _previewReqId = 0;
+    let _previewKeyHandler = null;
+
+    async function fetchCardPreviewData(cardName, setCode = '', cn = '') {
+      const cacheKey = `${cardName}|${setCode}|${cn}`;
+      if (cardCache[cacheKey]) return cardCache[cacheKey];
+      const sc = (setCode || '').trim().toLowerCase();
+      const num = (cn || '').trim();
+      const urls = [];
+      if (sc && num) {
+        urls.push(`https://api.scryfall.com/cards/${encodeURIComponent(sc)}/${encodeURIComponent(num)}`);
+      }
+      if (sc) {
+        urls.push(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cardName)}&set=${encodeURIComponent(sc)}`);
+      }
+      urls.push(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cardName)}`);
+      let found = null;
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url);
+          if (resp.ok) {
+            found = await resp.json();
+            break;
+          }
+        } catch (e) {}
+      }
+      if (!found) throw new Error('Card not found');
+      cardCache[cacheKey] = found;
+      return found;
+    }
+
+    function getPreviewImageUrl(data) {
+      return (data.image_uris && (data.image_uris.large || data.image_uris.normal))
+        || (data.card_faces && data.card_faces[0].image_uris && (data.card_faces[0].image_uris.large || data.card_faces[0].image_uris.normal))
+        || '';
+    }
+
+    function openCardPreviewModal(cardName, finish = 'normal', setCode = '', cn = '', navList = null, startIndex = 0) {
+      const list = (Array.isArray(navList) && navList.length)
+        ? navList
+        : [{ name: cardName, finish, set: setCode, cn }];
+      let currentIndex = (startIndex >= 0 && startIndex < list.length) ? startIndex : 0;
+      const hasNav = list.length > 1;
+
+      if (_previewKeyHandler) {
+        document.removeEventListener('keydown', _previewKeyHandler);
+        _previewKeyHandler = null;
+      }
+
       openModal(`
-        <div class="p-4 space-y-3">
+        <div id="card-preview-shell" class="p-4 space-y-3 select-none" style="touch-action: pan-y;">
           <div class="flex items-center justify-between gap-2 px-1">
-            <h3 class="truncate text-base font-bold text-white">${esc(cardName)}</h3>
-            <button type="button" id="m-close" class="tap shrink-0 rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+            <div class="min-w-0 flex-1">
+              <h3 id="card-preview-title" class="truncate text-base font-bold text-white">${esc(list[currentIndex].name)}</h3>
+              ${hasNav ? `<p id="card-preview-counter" class="text-[11px] font-medium text-[#9cb096]">${currentIndex + 1} / ${list.length} · swipe or use arrows</p>` : ''}
+            </div>
+            <button type="button" id="m-close" class="tap shrink-0 rounded-full p-1 text-[#9cb096] hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
           </div>
           <div id="card-preview-body" class="py-8 text-center text-xs text-[#9cb096]">Loading card…</div>
+          ${hasNav ? `
+            <div class="flex items-center gap-2 pt-0.5">
+              <button type="button" id="card-prev-btn" class="tap flex flex-1 items-center justify-center gap-1 rounded-xl border border-line bg-elev py-2.5 text-xs font-bold text-white hover:border-[#6cc04a]/60" aria-label="Previous card">
+                <i data-lucide="chevron-left" class="h-4 w-4 text-[#f5b82e]"></i> Prev
+              </button>
+              <span id="card-preview-pill" class="shrink-0 rounded-lg border border-line bg-card px-2.5 py-2 text-[11px] font-bold text-[#9cb096]">${currentIndex + 1} / ${list.length}</span>
+              <button type="button" id="card-next-btn" class="tap flex flex-1 items-center justify-center gap-1 rounded-xl border border-line bg-elev py-2.5 text-xs font-bold text-white hover:border-[#6cc04a]/60" aria-label="Next card">
+                Next <i data-lucide="chevron-right" class="h-4 w-4 text-[#f5b82e]"></i>
+              </button>
+            </div>
+          ` : ''}
         </div>
       `);
-      document.getElementById('m-close').addEventListener('click', () => closeModal());
 
-      const body = document.getElementById('card-preview-body');
-      try {
-        const [data, rate] = await Promise.all([
-          (async () => {
-            const cacheKey = `${cardName}|${setCode}|${cn}`;
-            if (cardCache[cacheKey]) return cardCache[cacheKey];
-            const sc = (setCode || '').trim().toLowerCase();
-            const num = (cn || '').trim();
-            const urls = [];
-            if (sc && num) {
-              urls.push(`https://api.scryfall.com/cards/${encodeURIComponent(sc)}/${encodeURIComponent(num)}`);
-            }
-            if (sc) {
-              urls.push(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cardName)}&set=${encodeURIComponent(sc)}`);
-            }
-            urls.push(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cardName)}`);
-            let found = null;
-            for (const url of urls) {
-              try {
-                const resp = await fetch(url);
-                if (resp.ok) {
-                  found = await resp.json();
-                  break;
-                }
-              } catch (e) {}
-            }
-            if (!found) throw new Error('Card not found');
-            cardCache[cacheKey] = found;
-            return found;
-          })(),
-          getFxRate()
-        ]);
-        const imgUrl = (data.image_uris && (data.image_uris.large || data.image_uris.normal))
-          || (data.card_faces && data.card_faces[0].image_uris && (data.card_faces[0].image_uris.large || data.card_faces[0].image_uris.normal))
-          || '';
-        const p = data.prices || {};
-        let rawUsd = null;
-        let priceLabel = `TCGplayer Market (${CURRENCY_CODE})`;
-        if (finish === 'etched') {
-          rawUsd = p.usd_etched || p.usd_foil || p.usd;
-          priceLabel = p.usd_etched ? `TCGplayer Etched Market (${CURRENCY_CODE})` : (p.usd_foil ? `TCGplayer Foil Market (${CURRENCY_CODE})` : `TCGplayer Market (${CURRENCY_CODE})`);
-        } else if (finish === 'foil') {
-          rawUsd = p.usd_foil || p.usd;
-          priceLabel = p.usd_foil ? `TCGplayer Foil Market (${CURRENCY_CODE})` : `TCGplayer Market (${CURRENCY_CODE})`;
-        } else {
-          rawUsd = p.usd || p.usd_foil || p.usd_etched;
-          priceLabel = p.usd ? `TCGplayer Market (${CURRENCY_CODE})` : (p.usd_foil ? `TCGplayer Foil Market (${CURRENCY_CODE})` : `TCGplayer Market (${CURRENCY_CODE})`);
+      const cleanupAndClose = () => {
+        if (_previewKeyHandler) {
+          document.removeEventListener('keydown', _previewKeyHandler);
+          _previewKeyHandler = null;
         }
-        const usdNum = rawUsd ? parseFloat(rawUsd) : null;
-        const audPrice = (usdNum !== null && !Number.isNaN(usdNum)) ? formatMoney(usdNum, rate) : null;
+        closeModal();
+      };
+      document.getElementById('m-close').addEventListener('click', cleanupAndClose);
 
       const getPreviewBadgesHtml = nm => {
         let out = '';
@@ -2985,45 +3265,348 @@
         }
         return out ? `<div class="space-y-2">${out}</div>` : '';
       };
-      const comboBannerHtml = getPreviewBadgesHtml(cardName);
-        body.innerHTML = `
-          <div class="space-y-3">
-            ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(data.name)}" class="mx-auto w-auto max-w-full max-h-[55dvh] object-contain rounded-2xl shadow-2xl" />` : `<p class="py-6 text-xs text-[#9cb096]">No image available.</p>`}
-            <div class="flex items-center justify-between rounded-xl border border-line bg-elev px-4 py-3">
-              <span class="text-xs font-medium text-[#9cb096]">${priceLabel}</span>
-              <span class="text-base font-extrabold text-[#f5b82e]">${audPrice ? esc(audPrice) : 'N/A'}</span>
-            </div>
-            ${comboBannerHtml}
-          </div>
-        `;
-      } catch (e) {
-        const offlineDk = activeDeckId ? getDeck(activeDeckId) : null;
-        const offlinePairs = offlineDk && Array.isArray(offlineDk.comboPairs) ? offlineDk.comboPairs : [];
-        const t = gcNorm(cardName);
-        const ps = [];
-        offlinePairs.forEach(pr => {
-          const cards = pr && Array.isArray(pr.cards) ? pr.cards : [];
-          if (cards.length !== 2) return;
-          if (gcNorm(cards[0]) === t && !ps.includes(cards[1])) ps.push(cards[1]);
-          else if (gcNorm(cards[1]) === t && !ps.includes(cards[0])) ps.push(cards[0]);
-        });
-        let offOut = '';
-        const offGC = isGameChanger(cardName);
-        const offFM = isFastManaGC(cardName);
-        if (offGC || offFM) {
-          const dl = gcLastSynced
-            ? `Updated ${new Date(gcLastSynced).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
-            : 'List 14 Dec 2026';
-          if (offFM) {
-            offOut += `<div class="flex items-start gap-2 rounded-xl border border-yellow-400/45 bg-yellow-400/12 px-3.5 py-2.5 text-left text-xs text-[#f4f3ec]"><span class="mt-1 inline-flex shrink-0 items-center gap-1">${offGC ? '<span class="inline-block h-2 w-2 rounded-full bg-red-500"></span>' : ''}<span class="inline-block h-2 w-2 rounded-full bg-yellow-400"></span></span><span><strong class="font-bold text-yellow-300">Game Changer — Fast Mana</strong> <span class="text-[#d9e0d6]/80">(${esc(dl)})</span></span></div>`;
+
+      const preloadIndex = idx => {
+        if (!hasNav) return;
+        const it = list[(idx + list.length) % list.length];
+        if (!it) return;
+        fetchCardPreviewData(it.name, it.set, it.cn).then(d => {
+          const u = getPreviewImageUrl(d);
+          if (u) { const im = new Image(); im.src = u; }
+        }).catch(() => {});
+      };
+
+      const renderCardAt = async idx => {
+        currentIndex = (idx + list.length) % list.length;
+        const item = list[currentIndex];
+        const reqId = ++_previewReqId;
+        const titleEl = document.getElementById('card-preview-title');
+        const counterEl = document.getElementById('card-preview-counter');
+        const pillEl = document.getElementById('card-preview-pill');
+        const body = document.getElementById('card-preview-body');
+        if (!body) return;
+        if (titleEl) titleEl.textContent = item.name;
+        if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${list.length} · swipe or use arrows`;
+        if (pillEl) pillEl.textContent = `${currentIndex + 1} / ${list.length}`;
+
+        const cached = cardCache[`${item.name}|${item.set}|${item.cn}`];
+        if (!cached) {
+          body.innerHTML = `<div class="py-12 text-center text-xs text-[#9cb096]">Loading card…</div>`;
+        }
+
+        try {
+          const [data, rate] = await Promise.all([
+            fetchCardPreviewData(item.name, item.set, item.cn),
+            getFxRate()
+          ]);
+          if (reqId !== _previewReqId || !document.getElementById('card-preview-body')) return;
+          const imgUrl = getPreviewImageUrl(data);
+          const p = data.prices || {};
+          let rawUsd = null;
+          let priceLabel = `TCGplayer Market (${CURRENCY_CODE})`;
+          if (item.finish === 'etched') {
+            rawUsd = p.usd_etched || p.usd_foil || p.usd;
+            priceLabel = p.usd_etched ? `TCGplayer Etched Market (${CURRENCY_CODE})` : (p.usd_foil ? `TCGplayer Foil Market (${CURRENCY_CODE})` : `TCGplayer Market (${CURRENCY_CODE})`);
+          } else if (item.finish === 'foil') {
+            rawUsd = p.usd_foil || p.usd;
+            priceLabel = p.usd_foil ? `TCGplayer Foil Market (${CURRENCY_CODE})` : `TCGplayer Market (${CURRENCY_CODE})`;
           } else {
-            offOut += `<div class="flex items-start gap-2 rounded-xl border border-red-500/45 bg-red-500/12 px-3.5 py-2.5 text-left text-xs text-[#f4f3ec]"><span class="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-red-500"></span><span><strong class="font-bold text-red-300">Game Changer</strong> <span class="text-[#d9e0d6]/80">(${esc(dl)})</span></span></div>`;
+            rawUsd = p.usd || p.usd_foil || p.usd_etched;
+            priceLabel = p.usd ? `TCGplayer Market (${CURRENCY_CODE})` : (p.usd_foil ? `TCGplayer Foil Market (${CURRENCY_CODE})` : `TCGplayer Market (${CURRENCY_CODE})`);
           }
+          const usdNum = rawUsd ? parseFloat(rawUsd) : null;
+          const audPrice = (usdNum !== null && !Number.isNaN(usdNum)) ? formatMoney(usdNum, rate) : null;
+          const comboBannerHtml = getPreviewBadgesHtml(item.name);
+          body.innerHTML = `
+            <div class="space-y-3">
+              ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(data.name)}" class="mx-auto w-auto max-w-full max-h-[55dvh] object-contain rounded-2xl shadow-2xl" draggable="false" />` : `<p class="py-6 text-xs text-[#9cb096]">No image available.</p>`}
+              <div class="flex items-center justify-between rounded-xl border border-line bg-elev px-4 py-3">
+                <span class="text-xs font-medium text-[#9cb096]">${priceLabel}</span>
+                <span class="text-base font-extrabold text-[#f5b82e]">${audPrice ? esc(audPrice) : 'N/A'}</span>
+              </div>
+              ${comboBannerHtml}
+            </div>
+          `;
+          // Silently preload neighbors for instant swiping
+          preloadIndex(currentIndex + 1);
+          preloadIndex(currentIndex - 1);
+        } catch (e) {
+          if (reqId !== _previewReqId || !document.getElementById('card-preview-body')) return;
+          const offOut = getPreviewBadgesHtml(item.name);
+          body.innerHTML = `<p class="py-6 text-xs text-[#9cb096]">Couldn't load live card image right now (offline or not found).</p>${offOut ? `<div class="mt-3">${offOut}</div>` : ''}`;
         }
-        if (ps.length) {
-          offOut += `<div class="flex items-start gap-2 rounded-xl border border-[#a46a3e]/50 bg-[#a46a3e]/15 px-3.5 py-2.5 text-left text-xs text-[#f4f3ec]"><span class="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#a46a3e]"></span><span><strong class="font-bold text-[#e7b58d]">2-Card Combo with:</strong> ${esc(ps.join(', '))}</span></div>`;
+      };
+
+      if (hasNav) {
+        document.getElementById('card-prev-btn').addEventListener('click', () => renderCardAt(currentIndex - 1));
+        document.getElementById('card-next-btn').addEventListener('click', () => renderCardAt(currentIndex + 1));
+
+        // Swipe left/right support on phone
+        const shell = document.getElementById('card-preview-shell');
+        let touchStartX = 0, touchStartY = 0;
+        shell.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        shell.addEventListener('touchend', e => {
+          if (!e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) renderCardAt(currentIndex + 1);
+            else renderCardAt(currentIndex - 1);
+          }
+        }, { passive: true });
+
+        // Keyboard arrow navigation
+        _previewKeyHandler = e => {
+          if (!document.getElementById('card-preview-shell')) {
+            document.removeEventListener('keydown', _previewKeyHandler);
+            _previewKeyHandler = null;
+            return;
+          }
+          if (e.key === 'ArrowRight') renderCardAt(currentIndex + 1);
+          else if (e.key === 'ArrowLeft') renderCardAt(currentIndex - 1);
+        };
+        document.addEventListener('keydown', _previewKeyHandler);
+      }
+
+      if (window.lucide) lucide.createIcons();
+      renderCardAt(currentIndex);
+    }
+
+    function toEdhrecSlug(name) {
+      return String(name || '')
+        .split(' // ')[0]
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’",.!?:]/g, '')
+        .replace(/&/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function getDeckEdhrecSlug(deck) {
+      const cmd = deck.commander || deck.name || '';
+      const partner = (deck.partnerCommander || '').trim();
+      if (partner) {
+        return [toEdhrecSlug(cmd), toEdhrecSlug(partner)].filter(Boolean).sort().join('-');
+      }
+      return toEdhrecSlug(cmd);
+    }
+
+    async function fetchCardSuggestionsForDeck(deck) {
+      const slug = getDeckEdhrecSlug(deck);
+      const edhrecUrl = `https://edhrec.com/commanders/${slug}`;
+      const existing = new Set();
+      [deck.commander, deck.partnerCommander].filter(Boolean).forEach(n => existing.add(gcNorm(n)));
+      (deck.cards || []).forEach(c => { if (c && c.name) existing.add(gcNorm(c.name)); });
+
+      // 1) Try EDHREC JSON directly (may be blocked by browser CORS depending on platform)
+      if (slug) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 4500);
+          const resp = await fetch(`https://json.edhrec.com/pages/commanders/${slug}.json`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (resp.ok) {
+            const json = await resp.json();
+            const cardlists = (json && json.container && json.container.json_dict && Array.isArray(json.container.json_dict.cardlists))
+              ? json.container.json_dict.cardlists
+              : [];
+            const picked = [];
+            const seen = new Set();
+            const pushViews = views => {
+              (views || []).forEach(cv => {
+                if (!cv || !cv.name) return;
+                const norm = gcNorm(cv.name);
+                if (existing.has(norm) || seen.has(norm)) return;
+                seen.add(norm);
+                const inc = typeof cv.inclusion === 'number' && typeof cv.num_decks === 'number'
+                  ? null
+                  : null;
+                const pct = (typeof cv.potential_decks === 'number' && cv.potential_decks > 0 && typeof cv.num_decks === 'number')
+                  ? Math.round((cv.num_decks / cv.potential_decks) * 100)
+                  : (typeof cv.inclusion === 'number' && cv.inclusion <= 100 ? Math.round(cv.inclusion) : null);
+                const syn = typeof cv.synergy === 'number' ? Math.round(cv.synergy * 100) : null;
+                picked.push({
+                  name: cv.name,
+                  meta: [pct !== null ? `${pct}% of decks` : '', syn !== null ? `${syn >= 0 ? '+' : ''}${syn}% synergy` : ''].filter(Boolean).join(' · ') || 'EDHREC Top Card',
+                  img: ''
+                });
+              });
+            };
+            const topLists = cardlists.filter(cl => /top cards|high synergy/i.test(cl.header || ''));
+            const ordered = topLists.length ? topLists : cardlists.slice(0, 3);
+            ordered.forEach(cl => pushViews(cl.cardviews));
+            if (picked.length) {
+              return { source: 'edhrec', label: `EDHREC Top Cards for ${deck.commander || deck.name}`, edhrecUrl, items: picked };
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2) CORS-friendly fallback: Scryfall EDHREC-ranked top Commander cards in this deck's color identity
+      const cmdNames = [deck.commander, deck.partnerCommander].filter(Boolean);
+      await ensureCardMeta(cmdNames);
+      const colors = getDeckColorCodes(deck);
+      const colorQuery = (colors.length === 1 && colors[0] === 'C') ? 'id=c' : `id<=${colors.join('').toLowerCase()}`;
+      const q = `${colorQuery} f:commander -t:basic`;
+      const resp = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=edhrec&unique=cards`);
+      if (!resp.ok) throw new Error('Could not load card suggestions');
+      const json = await resp.json();
+      const items = [];
+      const seen = new Set();
+      (json.data || []).forEach(c => {
+        if (!c || !c.name) return;
+        const norm = gcNorm(c.name);
+        if (existing.has(norm) || seen.has(norm)) return;
+        seen.add(norm);
+        const img = (c.image_uris && (c.image_uris.small || c.image_uris.normal))
+          || (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris && (c.card_faces[0].image_uris.small || c.card_faces[0].image_uris.normal))
+          || '';
+        items.push({
+          name: c.name,
+          meta: c.edhrec_rank ? `EDHREC Rank #${c.edhrec_rank.toLocaleString()}` : (c.type_line || 'Top Commander card'),
+          img
+        });
+      });
+      return {
+        source: 'scryfall',
+        label: `Top Commander cards in ${colors.join('')} (EDHREC rank via Scryfall)`,
+        edhrecUrl,
+        items
+      };
+    }
+
+    async function openSuggestCardsModal(deck) {
+      const slug = getDeckEdhrecSlug(deck);
+      const edhrecFallbackUrl = `https://edhrec.com/commanders/${slug}`;
+      openModal(`
+        <div class="p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="min-w-0">
+              <h3 class="truncate text-base font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="h-4 w-4 text-[#f5b82e] shrink-0"></i> Suggested Cards
+              </h3>
+              <p id="suggest-subtitle" class="truncate text-[11px] text-[#9cb096]">Checking top cards for ${esc(deck.commander || deck.name)}…</p>
+            </div>
+            <button type="button" id="m-close" class="tap shrink-0 rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+          <div id="suggest-body" class="py-8 text-center text-xs text-[#9cb096]">Loading suggestions…</div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" id="btn-suggest-more" class="hidden tap flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#6cc04a] py-2.5 text-xs font-extrabold text-[#0b1209]">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> Show 3 More
+            </button>
+            <a id="btn-suggest-edhrec" href="${esc(edhrecFallbackUrl)}" target="_blank" rel="noopener noreferrer" class="tap flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-elev py-2.5 text-xs font-semibold text-[#f5b82e]">
+              <i data-lucide="external-link" class="h-3.5 w-3.5"></i> Open EDHREC
+            </a>
+          </div>
+        </div>
+      `);
+      document.getElementById('m-close').addEventListener('click', closeModal);
+      if (window.lucide) lucide.createIcons();
+
+      const body = document.getElementById('suggest-body');
+      const sub = document.getElementById('suggest-subtitle');
+      const moreBtn = document.getElementById('btn-suggest-more');
+      const edhLink = document.getElementById('btn-suggest-edhrec');
+
+      try {
+        const result = await fetchCardSuggestionsForDeck(deck);
+        if (!document.getElementById('suggest-body')) return;
+        if (sub) sub.textContent = result.label;
+        if (edhLink && result.edhrecUrl) edhLink.href = result.edhrecUrl;
+
+        const items = result.items || [];
+        if (!items.length) {
+          body.innerHTML = `<p class="py-6 text-xs text-[#9cb096]">Looks like your deck already includes every top card we found!</p>`;
+          return;
         }
-        body.innerHTML = `<p class="py-6 text-xs text-[#9cb096]">Couldn't load live card image right now (offline or not found).</p>${offOut ? `<div class="mt-3 space-y-2">${offOut}</div>` : ''}`;
+
+        let offset = 0;
+        const wishNorms = () => new Set((deck.wishlist || []).map(w => gcNorm(w.name)));
+
+        const renderPage = () => {
+          const slice = items.slice(offset, offset + 3);
+          const wn = wishNorms();
+          body.innerHTML = `
+            <div class="space-y-2.5">
+              ${slice.map((it, i) => {
+                const alreadyWish = wn.has(gcNorm(it.name));
+                return `
+                  <div class="flex items-center gap-3 rounded-xl border border-line bg-elev p-2.5 text-left">
+                    <div class="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-card flex items-center justify-center" data-sug-thumb="${i}">
+                      ${it.img ? `<img src="${esc(it.img)}" alt="${esc(it.name)}" class="h-full w-full object-cover" />` : `<i data-lucide="image" class="h-4 w-4 text-[#6e8269]"></i>`}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <button type="button" data-sug-preview="${i}" class="block max-w-full truncate text-left text-sm font-bold text-white hover:text-[#f5b82e]">${esc(it.name)}</button>
+                      <p class="truncate text-[11px] text-[#9cb096] mt-0.5">${esc(it.meta)}</p>
+                    </div>
+                    <button type="button" data-sug-wish="${i}" ${alreadyWish ? 'disabled' : ''} class="tap shrink-0 rounded-lg px-2.5 py-2 text-[11px] font-bold ${alreadyWish ? 'border border-line bg-card text-[#8ee368]' : 'bg-[#6cc04a] text-[#0b1209]'}">
+                      ${alreadyWish ? 'In Wish ✓' : '+ Wish'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${result.source === 'scryfall' ? `<p class="mt-2.5 text-[10px] text-[#6e8269]">EDHREC blocked direct browser access, so these are ranked by EDHREC score via Scryfall. Tap <strong>Open EDHREC</strong> for the full commander page.</p>` : ''}
+          `;
+          if (window.lucide) lucide.createIcons();
+
+          // Lazy-load thumbnails when from EDHREC (which didn't include Scryfall image URLs)
+          slice.forEach((it, i) => {
+            if (!it.img) {
+              fetchCardPreviewData(it.name).then(d => {
+                const u = (d.image_uris && (d.image_uris.small || d.image_uris.normal))
+                  || (d.card_faces && d.card_faces[0] && d.card_faces[0].image_uris && (d.card_faces[0].image_uris.small || d.card_faces[0].image_uris.normal))
+                  || '';
+                if (!u) return;
+                it.img = u;
+                const box = body.querySelector(`[data-sug-thumb="${i}"]`);
+                if (box) box.innerHTML = `<img src="${esc(u)}" alt="${esc(it.name)}" class="h-full w-full object-cover" />`;
+              }).catch(() => {});
+            }
+          });
+
+          body.querySelectorAll('[data-sug-preview]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const it = slice[Number(btn.dataset.sugPreview)];
+              if (it) openCardPreviewModal(it.name);
+            });
+          });
+          body.querySelectorAll('[data-sug-wish]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const it = slice[Number(btn.dataset.sugWish)];
+              if (!it) return;
+              if (!Array.isArray(deck.wishlist)) deck.wishlist = [];
+              if (!deck.wishlist.some(w => gcNorm(w.name) === gcNorm(it.name))) {
+                deck.wishlist.push({ id: uid('w'), name: it.name, addedAt: Date.now() });
+                saveState();
+                toast(`Added ${it.name} to Wishlist`);
+                if (currentView === 'detail' && activeDeckId === deck.id) renderDeckDetail(deck);
+              }
+              btn.disabled = true;
+              btn.textContent = 'In Wish ✓';
+              btn.className = 'shrink-0 rounded-lg border border-line bg-card px-2.5 py-2 text-[11px] font-bold text-[#8ee368]';
+            });
+          });
+        };
+
+        renderPage();
+        if (items.length > 3) {
+          moreBtn.classList.remove('hidden');
+          moreBtn.classList.add('flex');
+          moreBtn.addEventListener('click', () => {
+            offset += 3;
+            if (offset >= items.length) offset = 0;
+            renderPage();
+          });
+        }
+      } catch (e) {
+        if (!document.getElementById('suggest-body')) return;
+        body.innerHTML = `<p class="py-6 text-xs text-[#9cb096]">Couldn't fetch suggestions right now (check your connection or tap <strong>Open EDHREC</strong> below).</p>`;
       }
     }
 
@@ -3387,17 +3970,165 @@
     });
     document.getElementById('btn-new-deck-top').addEventListener('click', () => openImportDeckModal());
 
-    // Big Win / Loss / Draw buttons
-    document.querySelectorAll('.btn-log-result').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const deck = getDeck(activeDeckId);
-        if (!deck) return;
-        const outcome = btn.dataset.result;
+    function getAllOpponentNames() {
+      const counts = new Map();
+      (state.decks || []).forEach(d => {
+        (d.results || []).forEach(r => {
+          if (!Array.isArray(r.opponents)) return;
+          r.opponents.forEach(raw => {
+            const name = String(raw || '').trim();
+            if (!name) return;
+            const key = name.toLowerCase();
+            const prev = counts.get(key);
+            const at = r.at || 0;
+            if (prev) {
+              prev.count += 1;
+              if (at > prev.lastAt) prev.lastAt = at;
+            } else {
+              counts.set(key, { name, count: 1, lastAt: at });
+            }
+          });
+        });
+      });
+      return Array.from(counts.values())
+        .sort((a, b) => b.count - a.count || b.lastAt - a.lastAt || a.name.localeCompare(b.name))
+        .map(x => x.name);
+    }
+
+    function openLogGameModal(deck, outcome) {
+      const allKnown = getAllOpponentNames();
+      const canonicalByLower = new Map(allKnown.map(n => [n.toLowerCase(), n]));
+      const selected = [];
+
+      const outcomeTitle = outcome === 'W' ? 'Log Win' : outcome === 'L' ? 'Log Loss' : 'Log Draw';
+      const outcomeCls = outcome === 'W'
+        ? 'bg-[#6cc04a] text-[#0b1209]'
+        : outcome === 'L'
+          ? 'bg-[#d94336] text-white'
+          : 'bg-[#f5b82e] text-[#171206]';
+
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${outcomeCls}">${outcomeTitle}</span>
+              <span class="truncate text-sm font-bold text-white">${esc(deck.name)}</span>
+            </div>
+            <button type="button" id="m-close" class="text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-medium text-[#d9e0d6]">Opponents (optional)</label>
+            <div id="opp-selected-chips" class="flex flex-wrap gap-1.5 empty:hidden"></div>
+            <div class="relative flex gap-2">
+              <input id="opp-input" type="text" maxlength="40" autocomplete="off" placeholder="Type opponent name…" class="min-w-0 flex-1 rounded-xl border border-line bg-elev px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#6cc04a] focus:outline-none" />
+              <button type="button" id="opp-add-btn" class="tap shrink-0 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-xs font-bold text-[#f5b82e]">Add</button>
+              <div id="opp-suggest" class="hidden absolute left-0 right-16 top-full z-30 mt-1 max-h-40 overflow-y-auto rounded-xl border border-line bg-card shadow-2xl divide-y divide-line/60"></div>
+            </div>
+            <div id="opp-quick-wrap" class="space-y-1.5 ${allKnown.length ? '' : 'hidden'}">
+              <p class="text-[10px] font-medium uppercase tracking-wide text-[#6e8269]">Previous opponents — tap to add</p>
+              <div id="opp-quick-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-[#d9e0d6]">Note (optional)</label>
+            <input id="log-note-input" type="text" maxlength="160" placeholder="e.g. Won T8 via combat" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:border-[#6cc04a] focus:outline-none" />
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="log-cancel" class="tap flex-1 rounded-xl border border-line bg-elev py-3 text-xs font-semibold text-[#e9ede7]">Cancel</button>
+            <button type="button" id="log-save" class="tap flex-1 rounded-xl py-3 text-xs font-extrabold ${outcomeCls}">Save ${outcomeTitle.replace('Log ', '')}</button>
+          </div>
+        </div>
+      `);
+
+      const input = document.getElementById('opp-input');
+      const suggest = document.getElementById('opp-suggest');
+      const selectedBox = document.getElementById('opp-selected-chips');
+      const quickWrap = document.getElementById('opp-quick-wrap');
+      const quickBox = document.getElementById('opp-quick-chips');
+
+      const addOpponent = (rawName) => {
+        const clean = String(rawName || '').trim().replace(/,+$/g, '').trim();
+        if (!clean) return;
+        const canon = canonicalByLower.get(clean.toLowerCase()) || clean;
+        if (!selected.some(s => s.toLowerCase() === canon.toLowerCase())) {
+          selected.push(canon);
+        }
+        input.value = '';
+        suggest.classList.add('hidden');
+        renderChips();
+      };
+
+      const renderChips = () => {
+        selectedBox.innerHTML = selected.map((name, i) => `
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-[#f5b82e]/45 bg-[#f5b82e]/15 px-2.5 py-1 text-xs font-semibold text-[#f8e3a8]">
+            ${esc(name)}
+            <button type="button" data-opp-rm="${i}" class="text-[#f5b82e]/80 hover:text-white leading-none" aria-label="Remove ${esc(name)}">×</button>
+          </span>
+        `).join('');
+        selectedBox.querySelectorAll('[data-opp-rm]').forEach(b => {
+          b.addEventListener('click', () => {
+            selected.splice(Number(b.dataset.oppRm), 1);
+            renderChips();
+          });
+        });
+
+        const remaining = allKnown.filter(n => !selected.some(s => s.toLowerCase() === n.toLowerCase())).slice(0, 10);
+        quickWrap.classList.toggle('hidden', !remaining.length);
+        quickBox.innerHTML = remaining.map(name => `
+          <button type="button" data-opp-quick="${esc(name)}" class="tap rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-medium text-[#d9e0d6] hover:border-[#6cc04a]/60 hover:text-white">+ ${esc(name)}</button>
+        `).join('');
+        quickBox.querySelectorAll('[data-opp-quick]').forEach(b => {
+          b.addEventListener('click', () => addOpponent(b.dataset.oppQuick));
+        });
+      };
+
+      const renderSuggestions = () => {
+        const q = input.value.trim().toLowerCase();
+        if (!q) {
+          suggest.classList.add('hidden');
+          return;
+        }
+        const matches = allKnown.filter(n =>
+          n.toLowerCase().includes(q) && !selected.some(s => s.toLowerCase() === n.toLowerCase())
+        ).slice(0, 6);
+        if (!matches.length) {
+          suggest.classList.add('hidden');
+          return;
+        }
+        suggest.innerHTML = matches.map(n => `
+          <button type="button" data-opp-sug="${esc(n)}" class="block w-full px-3 py-2.5 text-left text-xs font-medium text-white hover:bg-elev">${esc(n)}</button>
+        `).join('');
+        suggest.classList.remove('hidden');
+        suggest.querySelectorAll('[data-opp-sug]').forEach(b => {
+          b.addEventListener('click', () => addOpponent(b.dataset.oppSug));
+        });
+      };
+
+      input.addEventListener('input', renderSuggestions);
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ',') {
+          e.preventDefault();
+          addOpponent(input.value);
+        }
+      });
+      document.getElementById('opp-add-btn').addEventListener('click', () => addOpponent(input.value));
+      document.getElementById('m-close').addEventListener('click', closeModal);
+      document.getElementById('log-cancel').addEventListener('click', closeModal);
+      document.getElementById('log-save').addEventListener('click', () => {
+        // If user typed a name and tapped Save without pressing Add, include it automatically
+        if (input.value.trim()) addOpponent(input.value);
+        const note = document.getElementById('log-note-input').value.trim();
         const rec = { id: uid('r'), outcome, at: Date.now() };
+        if (selected.length) rec.opponents = [...selected];
+        if (note) rec.note = note;
         deck.results = deck.results || [];
         deck.results.push(rec);
         lastLogged = { deckId: deck.id, recId: rec.id };
         saveState();
+        closeModal();
         renderDeckDetail(deck);
         const label = outcome === 'W' ? 'Win logged!' : outcome === 'L' ? 'Loss logged' : 'Draw logged';
         toast(label, () => {
@@ -3407,6 +4138,18 @@
           saveState();
           renderDeckDetail(d);
         });
+      });
+
+      renderChips();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Big Win / Loss / Draw buttons
+    document.querySelectorAll('.btn-log-result').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const deck = getDeck(activeDeckId);
+        if (!deck) return;
+        openLogGameModal(deck, btn.dataset.result);
       });
     });
 
@@ -3434,6 +4177,10 @@
       document.getElementById('btn-toggle-deck-stats').textContent = deckStatsCollapsed ? 'Show' : 'Hide';
     });
 
+    document.getElementById('btn-suggest-cards').addEventListener('click', () => {
+      const deck = getDeck(activeDeckId);
+      if (deck) openSuggestCardsModal(deck);
+    });
     document.getElementById('btn-add-single-card').addEventListener('click', () => {
       const deck = getDeck(activeDeckId);
       if (deck) openAddCardModal(deck);
