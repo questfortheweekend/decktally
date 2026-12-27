@@ -998,11 +998,88 @@
       return String(n || '').trim().toLowerCase();
     }
 
+    function frontFaceName(n) {
+      return normName(n).split(/\s*\/\/\s*/)[0].trim();
+    }
+
+    function getCardMeta(n) {
+      const k = normName(n);
+      if (cardMeta[k]) return cardMeta[k];
+      const f = frontFaceName(n);
+      if (f && cardMeta[f]) return cardMeta[f];
+      return null;
+    }
+
+    function sameCardName(a, b) {
+      const na = normName(a), nb = normName(b);
+      if (!na || !nb) return false;
+      if (na === nb) return true;
+      const hasSlashA = /\s*\/\/\s*/.test(na);
+      const hasSlashB = /\s*\/\/\s*/.test(nb);
+      if (hasSlashA !== hasSlashB) {
+        return frontFaceName(na) === frontFaceName(nb);
+      }
+      return false;
+    }
+
+    function classifyPrimaryType(typeLine) {
+      const full = String(typeLine || '');
+      if (!full) return '';
+      const parts = full.split(/\s*\/\/\s*/);
+      const primary = (parts[0] || full).toLowerCase();
+      const allLower = full.toLowerCase();
+      if (primary.includes('land')) return 'Land';
+      if (primary.includes('creature')) return 'Creature';
+      if (primary.includes('sorcery')) return 'Sorcery';
+      if (primary.includes('instant')) return 'Instant';
+      if (primary.includes('planeswalker')) return 'Planeswalker';
+      if (primary.includes('artifact')) return 'Artifact';
+      if (primary.includes('enchantment') || primary.includes('room')) return 'Enchantment';
+      if (allLower.includes('land')) return 'Land';
+      if (allLower.includes('creature')) return 'Creature';
+      if (allLower.includes('sorcery')) return 'Sorcery';
+      if (allLower.includes('instant')) return 'Instant';
+      if (allLower.includes('planeswalker')) return 'Planeswalker';
+      if (allLower.includes('artifact')) return 'Artifact';
+      if (allLower.includes('enchantment') || allLower.includes('room')) return 'Enchantment';
+      return 'Other';
+    }
+
+    function storeScryfallMeta(c, aliasName = '') {
+      if (!c || !c.name) return false;
+      const colors = Array.isArray(c.colors) && c.colors.length
+        ? c.colors
+        : (Array.isArray(c.card_faces) && c.card_faces[0] && Array.isArray(c.card_faces[0].colors) ? c.card_faces[0].colors : []);
+      const art = (c.image_uris && (c.image_uris.art_crop || c.image_uris.small))
+        || (Array.isArray(c.card_faces) && c.card_faces[0] && c.card_faces[0].image_uris && (c.card_faces[0].image_uris.art_crop || c.card_faces[0].image_uris.small))
+        || '';
+      const typeLine = c.type_line || (Array.isArray(c.card_faces) ? c.card_faces.map(f => f && f.type_line).filter(Boolean).join(' // ') : '');
+      const meta = {
+        colors,
+        ci: Array.isArray(c.color_identity) ? c.color_identity : [],
+        cmc: typeof c.cmc === 'number' ? c.cmc : 0,
+        type: typeLine,
+        art
+      };
+      cardMeta[normName(c.name)] = meta;
+      if (c.name.includes(' // ')) {
+        cardMeta[frontFaceName(c.name)] = meta;
+      }
+      if (aliasName) {
+        cardMeta[normName(aliasName)] = meta;
+        if (String(aliasName).includes(' // ')) {
+          cardMeta[frontFaceName(aliasName)] = meta;
+        }
+      }
+      return true;
+    }
+
     async function ensureCardMeta(cardNames) {
-      const missing = Array.from(new Set(cardNames.map(n => String(n || '').trim()).filter(n => n && !cardMeta[normName(n)])));
+      const missing = Array.from(new Set(cardNames.map(n => String(n || '').trim()).filter(n => n && !getCardMeta(n))));
       if (!missing.length) return true;
 
       let fetchedAny = false;
+      const retryFrontFaces = [];
       for (let i = 0; i < missing.length; i += 70) {
         const chunk = missing.slice(i, i + 70);
         try {
@@ -1014,27 +1091,39 @@
           if (!resp.ok) continue;
           const json = await resp.json();
           (json.data || []).forEach(c => {
-            const colors = Array.isArray(c.colors) && c.colors.length
-              ? c.colors
-              : (Array.isArray(c.card_faces) && c.card_faces[0] && Array.isArray(c.card_faces[0].colors) ? c.card_faces[0].colors : []);
-            const art = (c.image_uris && (c.image_uris.art_crop || c.image_uris.small))
-              || (Array.isArray(c.card_faces) && c.card_faces[0] && c.card_faces[0].image_uris && (c.card_faces[0].image_uris.art_crop || c.card_faces[0].image_uris.small))
-              || '';
-            const meta = {
-              colors,
-              ci: Array.isArray(c.color_identity) ? c.color_identity : [],
-              cmc: typeof c.cmc === 'number' ? c.cmc : 0,
-              type: c.type_line || '',
-              art
-            };
-            cardMeta[normName(c.name)] = meta;
-            if (c.name && c.name.includes(' // ')) {
-              cardMeta[normName(c.name.split(' // ')[0])] = meta;
+            if (storeScryfallMeta(c)) fetchedAny = true;
+          });
+          (json.not_found || []).forEach(nf => {
+            const orig = nf && nf.name ? String(nf.name).trim() : '';
+            if (orig && orig.includes(' // ')) {
+              retryFrontFaces.push({ orig, front: orig.split(/\s*\/\/\s*/)[0].trim() });
             }
-            fetchedAny = true;
           });
         } catch (e) {
           return false;
+        }
+      }
+      if (retryFrontFaces.length) {
+        const aliasByFront = {};
+        retryFrontFaces.forEach(item => {
+          aliasByFront[normName(item.front)] = item.orig;
+        });
+        const uniqueFronts = Array.from(new Set(retryFrontFaces.map(item => item.front)));
+        for (let i = 0; i < uniqueFronts.length; i += 70) {
+          const chunk = uniqueFronts.slice(i, i + 70);
+          try {
+            const resp = await fetch('https://api.scryfall.com/cards/collection', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ identifiers: chunk.map(name => ({ name })) })
+            });
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            (json.data || []).forEach(c => {
+              const alias = aliasByFront[frontFaceName(c.name)] || '';
+              if (storeScryfallMeta(c, alias)) fetchedAny = true;
+            });
+          } catch (_) {}
         }
       }
       if (fetchedAny) saveCardMeta();
@@ -1051,12 +1140,12 @@
 
       (cards || []).forEach(c => {
         const qty = Number(c.qty) || 1;
-        const m = cardMeta[normName(c.name)];
+        const m = getCardMeta(c.name);
         if (!m) return;
         matchedQty += qty;
 
-        const t = m.type || '';
-        const isLand = t.includes('Land');
+        const pt = classifyPrimaryType(m.type);
+        const isLand = pt === 'Land';
         if (isLand) {
           types.Land += qty;
         } else {
@@ -1073,12 +1162,7 @@
             colors.C += qty;
           }
 
-          if (t.includes('Creature')) types.Creature += qty;
-          else if (t.includes('Instant')) types.Instant += qty;
-          else if (t.includes('Sorcery')) types.Sorcery += qty;
-          else if (t.includes('Planeswalker')) types.Planeswalker += qty;
-          else if (t.includes('Artifact')) types.Artifact += qty;
-          else if (t.includes('Enchantment')) types.Enchantment += qty;
+          if (pt && types[pt] !== undefined) types[pt] += qty;
           else types.Other += qty;
         }
       });
@@ -1166,7 +1250,7 @@
       };
 
       draw();
-      const missing = cards.some(c => !cardMeta[normName(c.name)]);
+      const missing = cards.some(c => !getCardMeta(c.name));
       if (missing) {
         subEl.textContent = 'Syncing card colors from Scryfall…';
         await ensureCardMeta(cards.map(c => c.name));
@@ -1294,7 +1378,7 @@
       };
 
       draw();
-      const missing = allCards.some(c => !cardMeta[normName(c.name)]);
+      const missing = allCards.some(c => !getCardMeta(c.name));
       if (missing) {
         subEl.textContent = 'Syncing card colors from Scryfall…';
         await ensureCardMeta(allCards.map(c => c.name));
@@ -1738,10 +1822,11 @@
         [d.commander, d.partnerCommander].filter(Boolean).forEach(n => {
           const k = normName(n);
           if (_attemptedCmdMeta.has(k) || seen.has(k)) return;
-          if (!cardMeta[k]) {
+          const m = getCardMeta(n);
+          if (!m) {
             seen.add(k);
             missing.push(n);
-          } else if (!cardMeta[k].art) {
+          } else if (!m.art) {
             seen.add(k);
             missingArtOnly.push(n);
           }
@@ -1755,6 +1840,7 @@
         if (missing.length) await ensureCardMeta(missing);
         if (missingArtOnly.length) {
           let changed = false;
+          const stillMissingArt = [];
           try {
             const resp = await fetch('https://api.scryfall.com/cards/collection', {
               method: 'POST',
@@ -1764,19 +1850,23 @@
             if (resp.ok) {
               const json = await resp.json();
               (json.data || []).forEach(c => {
-                const art = (c.image_uris && (c.image_uris.art_crop || c.image_uris.small))
-                  || (Array.isArray(c.card_faces) && c.card_faces[0] && c.card_faces[0].image_uris && (c.card_faces[0].image_uris.art_crop || c.card_faces[0].image_uris.small))
-                  || '';
-                if (!art) return;
-                const k = normName(c.name);
-                if (cardMeta[k]) { cardMeta[k].art = art; changed = true; }
-                if (c.name && c.name.includes(' // ')) {
-                  const k0 = normName(c.name.split(' // ')[0]);
-                  if (cardMeta[k0]) { cardMeta[k0].art = art; changed = true; }
-                }
+                if (storeScryfallMeta(c)) changed = true;
+              });
+              (json.not_found || []).forEach(nf => {
+                if (nf && nf.name) stillMissingArt.push(String(nf.name).trim());
               });
             }
           } catch (_) {}
+          for (const orig of stillMissingArt.slice(0, 12)) {
+            try {
+              const query = orig.includes(' // ') ? orig.split(/\s*\/\/\s*/)[0].trim() : orig;
+              const resp = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(query)}`);
+              if (resp.ok) {
+                const c = await resp.json();
+                if (storeScryfallMeta(c, orig)) changed = true;
+              }
+            } catch (_) {}
+          }
           if (changed) saveCardMeta();
         }
       })().finally(() => {
@@ -1821,7 +1911,7 @@
         const wishCount = (deck.wishlist || []).length;
         const br = calcDeckBracketInfo(deck);
         const cmdName = deck.commander || deck.name || '';
-        const cmdMeta = cardMeta[normName(cmdName)];
+        const cmdMeta = getCardMeta(cmdName);
         const cmdArt = (cmdMeta && cmdMeta.art) ? cmdMeta.art : '';
         const pipsHtml = getDeckColorCodes(deck).map(code => {
           const src = MANA_PIP_SRCS[code];
@@ -1868,7 +1958,7 @@
           const deck = getDeck(thumb.dataset.cmdPreview);
           if (!deck) return;
           const cmdEntries = [];
-          const findCard = nm => (deck.cards || []).find(c => normName(c.name) === normName(nm));
+          const findCard = nm => (deck.cards || []).find(c => sameCardName(c.name, nm));
           [deck.commander, deck.partnerCommander].filter(Boolean).forEach(nm => {
             const c = findCard(nm);
             cmdEntries.push({
@@ -1956,20 +2046,38 @@
       const cmdLower = (deck.commander || '').trim().toLowerCase();
       const partnerLower = (deck.partnerCommander || '').trim().toLowerCase();
 
-      // Separate commander(s) cleanly from the rest of the deck
-      const commanderCards = [];
+      // Separate commander(s) cleanly from the rest of the deck, collapsing DFC face duplicates
+      const commanderCardsRaw = [];
       const otherCards = [];
       rawCards.forEach(c => {
-        const nm = c.name.trim().toLowerCase();
-        const isCmd = (c.section === 'Commander') || (cmdLower && nm === cmdLower) || (partnerLower && nm === partnerLower);
-        if (isCmd) commanderCards.push(c);
+        const isCmd = (c.section === 'Commander')
+          || (cmdLower && sameCardName(c.name, deck.commander))
+          || (partnerLower && sameCardName(c.name, deck.partnerCommander));
+        if (isCmd) commanderCardsRaw.push(c);
         else otherCards.push(c);
       });
 
-      if (deck.commander && deck.commander.trim() && !commanderCards.some(c => c.name.trim().toLowerCase() === cmdLower)) {
+      const commanderCards = [];
+      commanderCardsRaw.forEach(c => {
+        const idx = commanderCards.findIndex(existing => sameCardName(existing.name, c.name));
+        if (idx === -1) {
+          commanderCards.push(c);
+        } else {
+          const prev = commanderCards[idx];
+          const preferNew = (String(prev.id || '').startsWith('virtual_') && !String(c.id || '').startsWith('virtual_'))
+            || (c.name.includes(' // ') && !prev.name.includes(' // ') && !prev.set && c.set);
+          if (preferNew) {
+            commanderCards[idx] = { ...c, name: prev.name.includes(' // ') && !c.name.includes(' // ') ? prev.name : c.name };
+          } else if (c.name.includes(' // ') && !prev.name.includes(' // ')) {
+            commanderCards[idx] = { ...prev, name: c.name };
+          }
+        }
+      });
+
+      if (deck.commander && deck.commander.trim() && !commanderCards.some(c => sameCardName(c.name, deck.commander))) {
         commanderCards.unshift({ id: 'virtual_cmd', qty: 1, name: deck.commander.trim(), section: 'Commander', set: '' });
       }
-      if (deck.partnerCommander && deck.partnerCommander.trim() && !commanderCards.some(c => c.name.trim().toLowerCase() === partnerLower)) {
+      if (deck.partnerCommander && deck.partnerCommander.trim() && !commanderCards.some(c => sameCardName(c.name, deck.partnerCommander))) {
         commanderCards.push({ id: 'virtual_partner', qty: 1, name: deck.partnerCommander.trim(), section: 'Commander', set: '' });
       }
 
@@ -2018,17 +2126,20 @@
       function cardTypeGroup(card) {
         if (card.section === 'Sideboard') return 'Sideboard';
         if (card.section === 'Maybeboard') return 'Maybeboard';
-        const m = cardMeta[normName(card.name)];
-        const t = m && m.type ? m.type : '';
-        if (!t) return 'Cards';
-        if (t.includes('Land')) return 'Lands';
-        if (t.includes('Creature')) return 'Creatures';
-        if (t.includes('Sorcery')) return 'Sorceries';
-        if (t.includes('Instant')) return 'Instants';
-        if (t.includes('Planeswalker')) return 'Planeswalkers';
-        if (t.includes('Artifact')) return 'Artifacts';
-        if (t.includes('Enchantment')) return 'Enchantments';
-        return 'Other';
+        const m = getCardMeta(card.name);
+        const pt = classifyPrimaryType(m && m.type ? m.type : '');
+        if (!pt) return 'Cards';
+        const map = {
+          Land: 'Lands',
+          Creature: 'Creatures',
+          Sorcery: 'Sorceries',
+          Instant: 'Instants',
+          Planeswalker: 'Planeswalkers',
+          Artifact: 'Artifacts',
+          Enchantment: 'Enchantments',
+          Other: 'Other'
+        };
+        return map[pt] || 'Other';
       }
 
       const order = ['Creatures', 'Sorceries', 'Instants', 'Artifacts', 'Enchantments', 'Planeswalkers', 'Lands', 'Other', 'Cards', 'Sideboard', 'Maybeboard'];
@@ -2827,7 +2938,7 @@
         (deck.cards || []).forEach(c => {
           const nm = String(c.name || '').trim().toLowerCase();
           if (c.section === 'Sideboard' || c.section === 'Maybeboard') sb.push(fmtLine(c));
-          else if (c.section === 'Commander' || (cmdLow && nm === cmdLow) || (partLow && nm === partLow)) cmds.push(fmtLine(c));
+          else if (c.section === 'Commander' || (cmdLow && sameCardName(c.name, deck.commander)) || (partLow && sameCardName(c.name, deck.partnerCommander))) cmds.push(fmtLine(c));
           else main.push(fmtLine(c));
         });
         const chunks = [];
@@ -3188,12 +3299,28 @@
         || '';
     }
 
+    function getPreviewFaces(data) {
+      if (data && Array.isArray(data.card_faces) && data.card_faces.length >= 2) {
+        const faces = data.card_faces
+          .map(f => ({
+            name: (f && f.name) || data.name || '',
+            type_line: (f && f.type_line) || '',
+            url: (f && f.image_uris && (f.image_uris.large || f.image_uris.normal)) || ''
+          }))
+          .filter(f => f.url);
+        if (faces.length >= 2) return faces;
+      }
+      const single = getPreviewImageUrl(data);
+      return single ? [{ name: (data && data.name) || '', type_line: (data && data.type_line) || '', url: single }] : [];
+    }
+
     function openCardPreviewModal(cardName, finish = 'normal', setCode = '', cn = '', navList = null, startIndex = 0) {
       const list = (Array.isArray(navList) && navList.length)
         ? navList
         : [{ name: cardName, finish, set: setCode, cn }];
       let currentIndex = (startIndex >= 0 && startIndex < list.length) ? startIndex : 0;
       const hasNav = list.length > 1;
+      let lastSwipeAt = 0;
 
       if (_previewKeyHandler) {
         document.removeEventListener('keydown', _previewKeyHandler);
@@ -3300,7 +3427,13 @@
             getFxRate()
           ]);
           if (reqId !== _previewReqId || !document.getElementById('card-preview-body')) return;
-          const imgUrl = getPreviewImageUrl(data);
+          const faces = getPreviewFaces(data);
+          let faceIndex = 0;
+          const isDfc = faces.length > 1;
+          if (isDfc) {
+            faces.forEach(f => { if (f.url) { const im = new Image(); im.src = f.url; } });
+          }
+          const imgUrl = faces[0] ? faces[0].url : '';
           const p = data.prices || {};
           let rawUsd = null;
           let priceLabel = `TCGplayer Market (${CURRENCY_CODE})`;
@@ -3317,9 +3450,20 @@
           const usdNum = rawUsd ? parseFloat(rawUsd) : null;
           const audPrice = (usdNum !== null && !Number.isNaN(usdNum)) ? formatMoney(usdNum, rate) : null;
           const comboBannerHtml = getPreviewBadgesHtml(item.name);
+          const otherFace = isDfc ? faces[1] : null;
           body.innerHTML = `
             <div class="space-y-3">
-              ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(data.name)}" class="mx-auto w-auto max-w-full max-h-[55dvh] object-contain rounded-2xl shadow-2xl" draggable="false" />` : `<p class="py-6 text-xs text-[#9cb096]">No image available.</p>`}
+              ${imgUrl ? `
+                <div class="relative mx-auto w-fit max-w-full ${isDfc ? 'cursor-pointer' : ''}" id="card-preview-flip-zone">
+                  <img id="card-preview-img" src="${esc(imgUrl)}" alt="${esc(faces[0].name || data.name)}" class="mx-auto w-auto max-w-full max-h-[55dvh] object-contain rounded-2xl shadow-2xl transition-transform duration-150" draggable="false" />
+                </div>
+                ${isDfc ? `
+                  <button type="button" id="card-flip-btn" class="tap mx-auto flex items-center justify-center gap-1.5 rounded-xl border border-[#f5b82e]/45 bg-[#f5b82e]/15 px-3.5 py-2 text-xs font-bold text-[#f8e3a8] hover:border-[#f5b82e]">
+                    <i data-lucide="rotate-cw" class="h-3.5 w-3.5"></i>
+                    <span id="card-flip-label">Flip to ${esc(otherFace.name)} (1/${faces.length})</span>
+                  </button>
+                ` : ''}
+              ` : `<p class="py-6 text-xs text-[#9cb096]">No image available.</p>`}
               <div class="flex items-center justify-between rounded-xl border border-line bg-elev px-4 py-3">
                 <span class="text-xs font-medium text-[#9cb096]">${priceLabel}</span>
                 <span class="text-base font-extrabold text-[#f5b82e]">${audPrice ? esc(audPrice) : 'N/A'}</span>
@@ -3327,6 +3471,32 @@
               ${comboBannerHtml}
             </div>
           `;
+          if (isDfc) {
+            if (window.lucide) lucide.createIcons();
+            const doFlip = () => {
+              faceIndex = (faceIndex + 1) % faces.length;
+              const active = faces[faceIndex];
+              const next = faces[(faceIndex + 1) % faces.length];
+              const imgEl = document.getElementById('card-preview-img');
+              const lblEl = document.getElementById('card-flip-label');
+              const tEl = document.getElementById('card-preview-title');
+              if (imgEl) {
+                imgEl.style.transform = 'scaleX(0.08)';
+                setTimeout(() => {
+                  imgEl.src = active.url;
+                  imgEl.alt = active.name || data.name;
+                  imgEl.style.transform = 'scaleX(1)';
+                }, 80);
+              }
+              if (lblEl) lblEl.textContent = `Flip to ${next.name} (${faceIndex + 1}/${faces.length})`;
+              if (tEl && active.name) tEl.textContent = active.name;
+            };
+            const flipBtn = document.getElementById('card-flip-btn');
+            const flipZone = document.getElementById('card-preview-flip-zone');
+            if (flipBtn) flipBtn.addEventListener('click', (e) => { e.stopPropagation(); doFlip(); });
+            if (flipZone) flipZone.addEventListener('click', () => { if (Date.now() - lastSwipeAt < 350) return; doFlip(); });
+            if (titleEl && faces[0].name) titleEl.textContent = faces[0].name;
+          }
           // Silently preload neighbors for instant swiping
           preloadIndex(currentIndex + 1);
           preloadIndex(currentIndex - 1);
@@ -3354,6 +3524,7 @@
           const dx = e.changedTouches[0].clientX - touchStartX;
           const dy = e.changedTouches[0].clientY - touchStartY;
           if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            lastSwipeAt = Date.now();
             if (dx < 0) renderCardAt(currentIndex + 1);
             else renderCardAt(currentIndex - 1);
           }
@@ -3659,7 +3830,7 @@
     function getDeckColorCodes(deck) {
       const order = ['W', 'U', 'B', 'R', 'G'];
       const cmdNames = [deck.commander, deck.partnerCommander].filter(Boolean);
-      const metas = cmdNames.map(n => cardMeta[normName(n)]).filter(Boolean);
+      const metas = cmdNames.map(n => getCardMeta(n)).filter(Boolean);
       if (metas.length) {
         const combined = new Set();
         metas.forEach(m => (m.ci || []).forEach(c => combined.add(c)));
@@ -3840,7 +4011,7 @@
       }
       drawPickerWheel(slices);
       const cmdNames = state.decks.filter(d => !d.outOfPlay).map(d => d.commander).filter(Boolean);
-      const missingCmds = cmdNames.some(n => !cardMeta[normName(n)]);
+      const missingCmds = cmdNames.some(n => !getCardMeta(n));
       if (missingCmds) {
         ensureCardMeta(cmdNames).then(() => {
           if (currentView === 'picker' && !pickerSpinning) {
