@@ -1186,6 +1186,12 @@
       if (c.name.includes(' // ')) {
         cardMeta[frontFaceName(c.name)] = meta;
       }
+      if (c.printed_name) {
+        cardMeta[normName(c.printed_name)] = meta;
+        if (String(c.printed_name).includes(' // ')) {
+          cardMeta[frontFaceName(c.printed_name)] = meta;
+        }
+      }
       if (aliasName) {
         cardMeta[normName(aliasName)] = meta;
         if (String(aliasName).includes(' // ')) {
@@ -1249,6 +1255,22 @@
       }
       if (fetchedAny) saveCardMeta();
       return true;
+    }
+
+    async function fetchExactCommanderArt(name) {
+      const clean = String(name || '').trim();
+      if (!clean) return false;
+      const query = clean.includes(' // ') ? clean.split(/\s*\/\/\s*/)[0].trim() : clean;
+      try {
+        const resp = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(query)}`);
+        if (!resp.ok) return false;
+        const c = await resp.json();
+        if (storeScryfallMeta(c, clean)) {
+          saveCardMeta();
+          return true;
+        }
+      } catch (_) {}
+      return false;
     }
 
     function tallyCardStats(cards) {
@@ -3127,7 +3149,9 @@
       'snow-covered mountain', 'snow-covered forest', 'snow-covered wastes'
     ]);
 
-    function attachAutocomplete(inputEl, listEl) {
+    function attachAutocomplete(inputEl, listEl, options = {}) {
+      if (!inputEl || !listEl) return;
+      const commandersOnly = !!options.commandersOnly;
       let timer = null;
       let seq = 0;
       const hide = () => { listEl.classList.add('hidden'); listEl.innerHTML = ''; };
@@ -3139,27 +3163,43 @@
         timer = setTimeout(async () => {
           const mySeq = ++seq;
           try {
-            const resp = await fetch(`https://api.scryfall.com/cards/autocomplete?q=${encodeURIComponent(q)}`);
-            if (!resp.ok || mySeq !== seq) return;
-            const json = await resp.json();
-            const items = (json.data || []).slice(0, 8);
+            let items = [];
+            if (commandersOnly) {
+              const resp = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q + ' is:commander')}&order=edhrec&unique=cards`);
+              if (!resp.ok || mySeq !== seq) { hide(); return; }
+              const json = await resp.json();
+              items = (json.data || []).slice(0, 8).map(c => ({
+                pick: c.name,
+                label: c.printed_name || c.name,
+                sub: (c.printed_name && c.printed_name !== c.name) ? c.name : '',
+                cardObj: c
+              }));
+            } else {
+              const resp = await fetch(`https://api.scryfall.com/cards/autocomplete?q=${encodeURIComponent(q)}`);
+              if (!resp.ok || mySeq !== seq) return;
+              const json = await resp.json();
+              items = (json.data || []).slice(0, 8).map(name => ({ pick: name, label: name, sub: '', cardObj: null }));
+            }
             if (!items.length || mySeq !== seq) { hide(); return; }
-            listEl.innerHTML = items.map(name => `
-              <button type="button" data-pick="${esc(name)}" class="block w-full px-3.5 py-2.5 text-left text-xs font-medium text-white hover:bg-card">
-                ${esc(name)}
+            listEl.innerHTML = items.map((it, i) => `
+              <button type="button" data-pick-idx="${i}" data-pick="${esc(it.pick)}" class="block w-full px-3.5 py-2.5 text-left hover:bg-card">
+                <div class="text-xs font-medium text-white truncate">${esc(it.label)}</div>
+                ${it.sub ? `<div class="text-[10px] text-[#9cb096] truncate">${esc(it.sub)}</div>` : ''}
               </button>
             `).join('');
             listEl.classList.remove('hidden');
-            listEl.querySelectorAll('[data-pick]').forEach(btn => {
-              btn.addEventListener('mousedown', e => {
-                e.preventDefault();
-                inputEl.value = btn.dataset.pick;
+            listEl.querySelectorAll('[data-pick-idx]').forEach(btn => {
+              const choose = () => {
+                const it = items[Number(btn.dataset.pickIdx)];
+                if (it && it.cardObj) {
+                  storeScryfallMeta(it.cardObj, it.label);
+                  saveCardMeta();
+                }
+                inputEl.value = it ? it.pick : (btn.dataset.pick || '');
                 hide();
-              });
-              btn.addEventListener('click', () => {
-                inputEl.value = btn.dataset.pick;
-                hide();
-              });
+              };
+              btn.addEventListener('mousedown', e => { e.preventDefault(); choose(); });
+              btn.addEventListener('click', choose);
             });
           } catch (e) {
             hide();
@@ -3740,6 +3780,14 @@
       `);
       document.getElementById('m-close')?.addEventListener('click', closeModal);
       document.getElementById('rm-cmd-cancel')?.addEventListener('click', closeModal);
+      const refreshNewCmdArt = () => {
+        if (deck.commander) {
+          fetchExactCommanderArt(deck.commander).then(() => {
+            if (currentView === 'decks') renderDecksList();
+          }).catch(() => {});
+        }
+        prefetchCommanderColors(true);
+      };
       document.getElementById('rm-cmd-delete')?.addEventListener('click', () => {
         if (!isVirtual) {
           deck.cards = (deck.cards || []).filter(c => c.id !== cardId);
@@ -3747,6 +3795,7 @@
         syncCommanderFieldsAfterChange(deck, cardName);
         saveState();
         syncDeckCombos(deck);
+        refreshNewCmdArt();
         closeModal();
         renderDeckDetail(deck);
         toast(`Removed ${cardName}`);
@@ -3757,6 +3806,7 @@
         syncCommanderFieldsAfterChange(deck, cardName);
         saveState();
         syncDeckCombos(deck);
+        refreshNewCmdArt();
         closeModal();
         renderDeckDetail(deck);
         toast(`Moved ${cardName} to The 99`);
@@ -3783,8 +3833,11 @@
             <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
           </div>
           <div class="space-y-2">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#9cb096]" for="add-cmd-input">Search Card Name</label>
-            <input id="add-cmd-input" type="text" placeholder="e.g. Bruce Banner" autocomplete="off" class="w-full rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-white placeholder-[#6e8269] focus:border-[#f5b82e]/60 focus:outline-none" />
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#9cb096]" for="add-cmd-input">Search Legendary Commander</label>
+            <div class="relative">
+              <input id="add-cmd-input" type="text" placeholder="e.g. Zangief, the Red Cyclone" autocomplete="off" class="w-full rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-white placeholder-[#6e8269] focus:border-[#f5b82e]/60 focus:outline-none" />
+              <div id="add-cmd-ac" class="hidden absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-xl border border-line bg-elev shadow-2xl divide-y divide-line/60"></div>
+            </div>
             <button type="button" id="add-cmd-submit" class="tap w-full rounded-xl bg-[#f5b82e] py-2.5 text-xs font-extrabold text-[#141d12]">Add as Commander</button>
           </div>
           ${candidates.length ? `
@@ -3821,8 +3874,9 @@
         }
         saveState();
         syncDeckCombos(deck);
-        ensureCardMeta([finalName]).then(() => {
+        fetchExactCommanderArt(finalName).then(() => {
           prefetchCommanderColors(true);
+          if (currentView === 'decks') renderDecksList();
           if (currentView === 'detail' && activeDeckId === deck.id) renderDeckDetail(deck);
         }).catch(() => {});
         closeModal();
@@ -3831,8 +3885,9 @@
       };
 
       const input = document.getElementById('add-cmd-input');
-      if (input && typeof attachAutocomplete === 'function') {
-        attachAutocomplete(input);
+      const acList = document.getElementById('add-cmd-ac');
+      if (input && acList && typeof attachAutocomplete === 'function') {
+        attachAutocomplete(input, acList, { commandersOnly: true });
         setTimeout(() => input.focus(), 60);
       }
       document.getElementById('m-close')?.addEventListener('click', closeModal);

@@ -10,7 +10,7 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 * **Browse cards & find upgrades:** Tap any card or commander thumbnail to view its art and swipe left/right through the deck, or use **Suggest 3** to pull top EDHREC cards not yet in your list.
 
-* **Commander Brackets & card flags:** Flags official Game Changers, Fast Mana Game Changers, and common 2-card combos, with auto-estimated Commander Brackets and manual overrides.
+* **Commander Brackets & card flags:** Flags official Game Changers, Fast Mana Game Changers, Mass Land Denial, and common 2-card combos, with auto-estimated Commander Brackets and manual overrides.
 
 * **Stats & insights:** See overall win rate, per-deck performance, color breakdown, opponent head-to-head stats (most wins against, most losses to, most draws with), and wishlists.
 
@@ -26,6 +26,12 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 ## Changelog
 
+### v14 (2026-12-29)
+
+* **Legendary autocomplete in Add Commander:** The **+** button inside the yellow **Commander** box now autocompletes directly from Scryfall's legal commanders (`is:commander`), including alternate printed names (like *Zangief, the Red Cyclone* / *Maarika, Brutal Gladiator*).
+
+* **Commander art refresh fix:** Changing, removing, or promoting a commander (including Universes Beyond / flavor-name reprints) now indexes `printed_name` and fetches the exact art immediately so **My Decks** updates the thumbnail right away.
+
 ### v13 (2026-12-29)
 
 * **Remove & add Commanders:** Each row inside the yellow **Commander** box now has an **×** button to remove duplicate/mis-detected alternate-name commanders (with options to delete the duplicate or move it to The 99), plus a **+** button in the header to search any card or promote a creature from your deck straight into the Commander slot. The box stays visible even if emptied so you can always re-add a commander.
@@ -40,38 +46,8 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 * **Room, Adventure, Preparation & MDFC grouping fix:** Fixed type classification and Scryfall metadata lookups so **Room — Enchantment** cards appear under **Enchantments**, and multi-face/spell cards—including **Adventure** cards, **Preparation** cards (like *Joined Researchers // Secret Rendezvous*), and **MDFCs**—are grouped under their main (front) card type.
 
-### v11 (2026-12-24)
+### Earlier updates (v11 & earlier)
 
-* Added **118 more** unique header quips across all three tabs (**+38 on Decks**, **+40 on Stats**, and **+40 on Picker**), including more opponent-aware lines.
-
-### v10
-
-* Added **120** new header quips across **Decks**, **Stats**, and **Picker**, including dynamic callouts for opponents you beat or lose to often.
-
-### v9
-
-* Added an **Opponents** section on the **Stats** page showing highlight cards (**Most Wins Against**, **Most Losses To**, **Most Draws With**, **Most Played Against**) and a full breakdown sorted by games played.
-
-### v8
-
-* Added an opponent logging modal when tapping **Win**, **Loss**, or **Draw**, with case-insensitive autofill, quick-tap chips for previous opponents, and an optional game note. Saved opponents now appear in Game History.
-
-### v7
-
-* Added tappable **Commander art thumbnails** on the **My Decks** screen so you can open the commander card preview right from the main list (swipeable to Partner if present).
-
-### v6
-
-* Added an **EDHREC Card Suggester** (**Suggest 3** button inside each deck) that pulls top cards not already in your list, with one-tap **+ Wish**, **Show 3 More**, **Open EDHREC**, and an automatic Scryfall `order:edhrec` fallback.
-
-### v5
-
-* Upgraded the card preview modal with **left/right touch swiping**, **‹ Prev / Next ›** buttons, keyboard arrow support, a `X / Y` counter, and neighbor image preloading across both decks and Wishlists.
-
-### v4 & earlier
-
-* Built DeckTally with **@decktally** styling across all three tabs (`DECKTALLY`, `STATS`, `DECK PICKER`), enlarged `LL` app icon, PWA install support, and offline-capable service worker (`Sync Now` checks for updates and refreshes automatically).
-
-* Added WUBRG/C color pips on **My Decks**, full set names underneath card and commander titles, Scryfall autocomplete for Commander/Partner inputs, hardened JSON imports, and parser fixes for blank lines after `// COMMANDER` and ManaBox `[SECTION]` headers.
+* Added 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** card suggester (v6), swipeable card previews (v5), PWA install/offline sync, WUBRG/C color pips, set names, and Moxfield/ManaBox import fixes.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
