@@ -26,6 +26,12 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 ## Changelog
 
+### v13 (2026-12-29)
+
+* **Remove & add Commanders:** Each row inside the yellow **Commander** box now has an **×** button to remove duplicate/mis-detected alternate-name commanders (with options to delete the duplicate or move it to The 99), plus a **+** button in the header to search any card or promote a creature from your deck straight into the Commander slot. The box stays visible even if emptied so you can always re-add a commander.
+
+* **Mass Land Denial (purple dot & Bracket 5):** Added a **purple dot** category tracking **83 Mass Land Denial cards** (synced via `decktrack_lists.json`), shown on deck rows, in the legend, in card previews, and in the bracket summary line (`MLD`). Under the updated December 14, 2026 Commander Bracket rules, any deck containing Mass Land Denial automatically estimates to **Bracket 5 (Unlimited)**.
+
 ### v12 (2026-12-27)
 
 * **Double-faced cards (DFCs) & flip preview:** Tap a double-faced card image (or the **Flip** button below it) in the card preview modal to flip smoothly between both faces, with preloading for instant flipping.

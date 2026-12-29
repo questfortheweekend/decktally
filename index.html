@@ -474,8 +474,95 @@
       "Grim Monolith", "Lion's Eye Diamond", "Mana Vault", "Mishra's Workshop",
       "Mox Amber", "Mox Diamond", "Mox Opal", "Serra's Sanctum"
     ];
+    const DEFAULT_MASS_LAND_DENIAL = [
+      "Acid Rain",
+      "Apocalypse",
+      "Armageddon",
+      "Back to Basics",
+      "Balancing Act",
+      "Bearer of the Heavens",
+      "Bend or Break",
+      "Blood Moon",
+      "Boil",
+      "Boiling Seas",
+      "Boom // Bust",
+      "Burning of Xinye",
+      "Burning Sands",
+      "Cataclysm",
+      "Catastrophe",
+      "Choke",
+      "Cleansing",
+      "Contamination",
+      "Conversion",
+      "Curse of Marit Lage",
+      "Death Cloud",
+      "Decree of Annihilation",
+      "Desolation",
+      "Desolation Angel",
+      "Destructive Flow",
+      "Destructive Force",
+      "Devastating Dreams",
+      "Devastation",
+      "Dimensional Breach",
+      "Earthlink",
+      "Epicenter",
+      "Fall of the Thran",
+      "Flashfires",
+      "Glaciers",
+      "Global Ruin",
+      "Harbinger of the Seas",
+      "Hokori, Dust Drinker",
+      "Illusionary Terrain",
+      "Impending Disaster",
+      "Infernal Darkness",
+      "Jokulhaups",
+      "Keldon Firebombers",
+      "Magus of the Balance",
+      "Magus of the Moon",
+      "Mana Breach",
+      "Mana Vortex",
+      "Mist of Stagnation",
+      "Myojin of Infinite Rage",
+      "Naked Singularity",
+      "Natural Balance",
+      "Obliterate",
+      "Omen of Fire",
+      "Overburden",
+      "Planetary Annihilation",
+      "Pox",
+      "Price of Glory",
+      "Raiding Party",
+      "Ravages of War",
+      "Razia's Purification",
+      "Reality Twist",
+      "Realm Razer",
+      "Restore Balance",
+      "Rising Waters",
+      "Ritual of Subdual",
+      "Ruination",
+      "Soulscour",
+      "Stasis",
+      "Static Orb",
+      "Stench of Evil",
+      "Stoneshaker Shaman",
+      "Storm Cauldron",
+      "Sunder",
+      "Tectonic Break",
+      "Thoughts of Ruin",
+      "Tsunami",
+      "Urza's Sylex",
+      "Wildfire",
+      "Winter Moon",
+      "Winter Orb",
+      "Worldfire",
+      "Worldpurge",
+      "Worldslayer",
+      "Zhao, the Moon Slayer"
+];
     let fastManaGCSet = new Set(DEFAULT_FAST_MANA_GC.map(n => n.toLowerCase()));
     let gameChangersSet = new Set(DEFAULT_GAME_CHANGERS.map(n => n.toLowerCase()));
+    let massLandDenialSet = new Set(DEFAULT_MASS_LAND_DENIAL.map(n => n.split('//')[0].trim().toLowerCase()));
+    DEFAULT_MASS_LAND_DENIAL.forEach(n => massLandDenialSet.add(n.toLowerCase()));
     let gcLastSynced = 0;
 
     function gcNorm(name) {
@@ -491,6 +578,11 @@
       const front = gcNorm(name);
       return fastManaGCSet.has(full) || fastManaGCSet.has(front);
     }
+    function isMassLandDenial(name) {
+      const full = String(name || '').trim().toLowerCase();
+      const front = gcNorm(name);
+      return massLandDenialSet.has(full) || massLandDenialSet.has(front);
+    }
     function isComboCard(deck, name) {
       const list = deck && Array.isArray(deck.comboCards) ? deck.comboCards : [];
       if (!list.length) return false;
@@ -501,11 +593,13 @@
     function gcDotsHtml(name, deck = null) {
       const isGC = isGameChanger(name);
       const isFM = isFastManaGC(name);
+      const isMLD = isMassLandDenial(name);
       const isCombo = deck ? isComboCard(deck, name) : false;
-      if (!isGC && !isFM && !isCombo) return '';
+      if (!isGC && !isFM && !isMLD && !isCombo) return '';
       let dots = '';
       if (isGC) dots += '<span class="inline-block h-2 w-2 shrink-0 rounded-full bg-red-500" title="Game Changer" aria-label="Game Changer"></span>';
       if (isFM) dots += '<span class="inline-block h-2 w-2 shrink-0 rounded-full bg-yellow-400" title="Fast Mana Game Changer" aria-label="Fast Mana Game Changer"></span>';
+      if (isMLD) dots += '<span class="inline-block h-2 w-2 shrink-0 rounded-full bg-purple-400" title="Mass Land Denial" aria-label="Mass Land Denial"></span>';
       if (isCombo) dots += '<span class="inline-block h-2 w-2 shrink-0 rounded-full bg-[#a46a3e]" title="Part of a 2-Card Combo" aria-label="2-Card Combo"></span>';
       return `<span class="inline-flex shrink-0 items-center gap-1">${dots}</span>`;
     }
@@ -606,6 +700,16 @@
           if (Array.isArray(parsed.fastManaGameChangers)) {
             fastManaGCSet = new Set(parsed.fastManaGameChangers.map(n => String(n).trim().toLowerCase()).filter(Boolean));
           }
+          if (Array.isArray(parsed.massLandDenial)) {
+            const nextMld = new Set();
+            parsed.massLandDenial.forEach(n => {
+              const s = String(n).trim().toLowerCase();
+              if (!s) return;
+              nextMld.add(s);
+              nextMld.add(s.split('//')[0].trim());
+            });
+            if (nextMld.size) massLandDenialSet = nextMld;
+          }
           if (Array.isArray(parsed.twoCardCombos)) {
             const clean = parsed.twoCardCombos.filter(p => Array.isArray(p) && p.length === 2 && p[0] && p[1]);
             if (clean.length) activeTwoCardCombos = clean;
@@ -631,6 +735,19 @@
           fastManaGCSet = new Set(data.fastManaGameChangers.map(n => String(n).trim().toLowerCase()).filter(Boolean));
           gotAny = true;
         }
+        if (Array.isArray(data.massLandDenial)) {
+          const nextMld = new Set();
+          data.massLandDenial.forEach(n => {
+            const s = String(n).trim().toLowerCase();
+            if (!s) return;
+            nextMld.add(s);
+            nextMld.add(s.split('//')[0].trim());
+          });
+          if (nextMld.size) {
+            massLandDenialSet = nextMld;
+            gotAny = true;
+          }
+        }
         if (Array.isArray(data.twoCardCombos)) {
           const clean = data.twoCardCombos.filter(p => Array.isArray(p) && p.length === 2 && p[0] && p[1]);
           activeTwoCardCombos = clean;
@@ -642,10 +759,11 @@
           localStorage.setItem(LISTS_CACHE_KEY, JSON.stringify({
             updatedAt: remoteListsUpdated,
             fastManaGameChangers: [...fastManaGCSet],
+            massLandDenial: Array.isArray(data.massLandDenial) ? data.massLandDenial : [...DEFAULT_MASS_LAND_DENIAL],
             twoCardCombos: activeTwoCardCombos
           }));
         } catch {}
-        return { ok: true, updatedAt: remoteListsUpdated, fmCount: fastManaGCSet.size, comboCount: activeTwoCardCombos.length };
+        return { ok: true, updatedAt: remoteListsUpdated, fmCount: fastManaGCSet.size, mldCount: massLandDenialSet.size, comboCount: activeTwoCardCombos.length };
       } catch {
         return { ok: false, error: 'unreachable' };
       }
@@ -830,11 +948,13 @@
     function calcDeckBracketInfo(deck) {
       const seenGC = new Set();
       const seenFM = new Set();
+      const seenMLD = new Set();
       const addCard = name => {
         if (!name) return;
         const k = gcNorm(name);
         if (isGameChanger(name)) seenGC.add(k);
         if (isFastManaGC(name)) seenFM.add(k);
+        if (isMassLandDenial(name)) seenMLD.add(k);
       };
       (deck.cards || []).forEach(c => {
         if (c.section === 'Sideboard' || c.section === 'Maybeboard') return;
@@ -845,10 +965,11 @@
 
       const gcCount = seenGC.size;
       const fmCount = seenFM.size;
+      const mldCount = seenMLD.size;
       const comboCount = Array.isArray(deck.comboPairs) ? deck.comboPairs.length : 0;
 
       let est = 2;
-      if (gcCount > 6 || fmCount > 3) est = 5;
+      if (gcCount > 6 || fmCount > 3 || mldCount >= 1) est = 5;
       else if (gcCount >= 4 || fmCount >= 1 || comboCount >= 1) est = 4;
       else if (gcCount >= 1) est = 3;
 
@@ -856,7 +977,7 @@
       const isManual = rawUser >= 1 && rawUser <= 5;
       const effective = isManual ? rawUser : est;
       const belowEst = isManual && rawUser < est;
-      return { gcCount, fmCount, comboCount, est, effective, isManual, belowEst, meta: BRACKET_META[effective] };
+      return { gcCount, fmCount, mldCount, comboCount, est, effective, isManual, belowEst, meta: BRACKET_META[effective] };
     }
 
     function renderDeckBracketUI(deck) {
@@ -865,7 +986,7 @@
       const noteEl = document.getElementById('deck-bracket-note');
       if (!sumEl || !pickEl || !noteEl) return;
       const info = calcDeckBracketInfo(deck);
-      sumEl.textContent = `${info.gcCount} GC · ${info.fmCount} FM · ${info.comboCount} combo${info.comboCount === 1 ? '' : 's'}`;
+      sumEl.textContent = `${info.gcCount} GC · ${info.fmCount} FM · ${info.mldCount} MLD · ${info.comboCount} combo${info.comboCount === 1 ? '' : 's'}`;
 
       const opts = [
         { val: 0, label: 'Auto' },
@@ -2086,14 +2207,14 @@
       const visOther = otherCards.filter(matchQ);
       const container = document.getElementById('cards-container');
 
-      if (!visCmd.length && !visOther.length) {
-        container.innerHTML = `<div class="rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center text-xs text-[#9cb096]">No cards yet. Tap Add Card above or import a list from the deck menu.</div>`;
+      if (!visCmd.length && !visOther.length && q) {
+        container.innerHTML = `<div class="rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center text-xs text-[#9cb096]">No cards match &ldquo;${esc(q)}&rdquo;.</div>`;
         return;
       }
 
       let html = '';
 
-      if (visCmd.length) {
+      if (visCmd.length || !q) {
         html += `
           <div class="rounded-2xl border border-[#f5b82e]/50 bg-[#f5b82e]/10 overflow-hidden shadow-sm">
             <div class="flex items-center justify-between border-b border-[#f5b82e]/25 bg-[#f5b82e]/15 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wider text-[#f5b82e]">
@@ -2101,24 +2222,38 @@
                 <i data-lucide="crown" class="h-3.5 w-3.5"></i>
                 Commander
               </span>
-              <span>${visCmd.reduce((s, c) => s + (Number(c.qty) || 1), 0)}</span>
-            </div>
-            <div class="divide-y divide-[#f5b82e]/20">
-              ${visCmd.map(c => `
-                <button data-card-id="${esc(c.id || '')}" data-preview-card="${esc(c.name)}" data-finish="${c.etched ? 'etched' : (c.foil ? 'foil' : 'normal')}" data-set="${esc(c.set || '')}" data-cn="${esc(c.cn || '')}" class="tap card-row flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:bg-[#f5b82e]/15">
-                  <div class="flex flex-1 items-center gap-2.5 min-w-0">
-                    <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md bg-[#f5b82e]/25 text-xs font-extrabold text-[#f8e3a8]">${c.qty}</span>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="truncate text-sm font-bold text-white">${esc(c.name)}</span>${gcDotsHtml(c.name, deck)}
-                      </div>
-                      ${c.set ? `<div class="truncate text-[10px] font-medium text-[#f5b82e]/75">${esc(formatSetLabel(c.set))}</div>` : ''}
-                    </div>
-                  </div>
-                  <i data-lucide="image" class="h-3.5 w-3.5 shrink-0 text-[#f5b82e]/80"></i>
+              <div class="flex items-center gap-2">
+                <span>${visCmd.reduce((s, c) => s + (Number(c.qty) || 1), 0)}</span>
+                <button type="button" id="btn-add-commander" class="tap inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#f5b82e]/25 text-[#f8e3a8] hover:bg-[#f5b82e]/40" title="Add commander" aria-label="Add commander">
+                  <i data-lucide="plus" class="h-3.5 w-3.5"></i>
                 </button>
-              `).join('')}
+              </div>
             </div>
+            ${visCmd.length ? `
+              <div class="divide-y divide-[#f5b82e]/20">
+                ${visCmd.map(c => `
+                  <div class="flex w-full items-center gap-1 pr-2 transition hover:bg-[#f5b82e]/15">
+                    <button type="button" data-card-id="${esc(c.id || '')}" data-preview-card="${esc(c.name)}" data-finish="${c.etched ? 'etched' : (c.foil ? 'foil' : 'normal')}" data-set="${esc(c.set || '')}" data-cn="${esc(c.cn || '')}" class="tap card-row flex flex-1 min-w-0 items-center justify-between gap-2.5 pl-3.5 pr-1.5 py-3 text-left">
+                      <div class="flex flex-1 items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md bg-[#f5b82e]/25 text-xs font-extrabold text-[#f8e3a8]">${c.qty}</span>
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="truncate text-sm font-bold text-white">${esc(c.name)}</span>${gcDotsHtml(c.name, deck)}
+                          </div>
+                          ${c.set ? `<div class="truncate text-[10px] font-medium text-[#f5b82e]/75">${esc(formatSetLabel(c.set))}</div>` : ''}
+                        </div>
+                      </div>
+                      <i data-lucide="image" class="h-3.5 w-3.5 shrink-0 text-[#f5b82e]/80"></i>
+                    </button>
+                    <button type="button" data-remove-cmd-id="${esc(c.id || '')}" data-remove-cmd-name="${esc(c.name)}" class="tap inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#f5b82e]/65 hover:bg-red-500/20 hover:text-red-300" title="Remove commander" aria-label="Remove ${esc(c.name)} from Commander">
+                      <i data-lucide="x" class="h-4 w-4"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="px-3.5 py-3 text-center text-xs text-[#f5b82e]/75">No commander set — tap <strong>+</strong> to add one.</div>
+            `}
           </div>
         `;
       }
@@ -2189,12 +2324,27 @@
           <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-2 pb-1 text-[11px] text-[#9cb096]">
             <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-red-500"></span>Game Changer</span>
             <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-yellow-400"></span>Fast Mana Game Changer</span>
+            <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-purple-400"></span>Mass Land Denial</span>
             <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-[#a46a3e]"></span>2-Card Combo</span>
           </div>
         `;
       }
 
       container.innerHTML = html;
+
+      const addCmdBtn = container.querySelector('#btn-add-commander');
+      if (addCmdBtn) {
+        addCmdBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openAddCommanderModal(deck);
+        });
+      }
+      container.querySelectorAll('[data-remove-cmd-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRemoveCommanderModal(deck, btn.dataset.removeCmdId || '', btn.dataset.removeCmdName || '');
+        });
+      });
 
       const previewButtons = Array.from(container.querySelectorAll('[data-preview-card]'));
       const previewItems = previewButtons.map(b => ({
@@ -3374,6 +3524,9 @@
             out += `<div class="flex items-start gap-2 rounded-xl border border-red-500/45 bg-red-500/12 px-3.5 py-2.5 text-left text-xs text-[#f4f3ec]"><span class="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-red-500"></span><span><strong class="font-bold text-red-300">Game Changer</strong> <span class="text-[#d9e0d6]/80">(${esc(dateLabel)})</span></span></div>`;
           }
         }
+        if (isMassLandDenial(nm)) {
+          out += `<div class="flex items-start gap-2 rounded-xl border border-purple-400/45 bg-purple-400/12 px-3.5 py-2.5 text-left text-xs text-[#f4f3ec]"><span class="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-purple-400"></span><span><strong class="font-bold text-purple-300">Mass Land Denial</strong> <span class="text-[#d9e0d6]/80">(Bracket 5 / Unlimited only)</span></span></div>`;
+        }
         const dk = activeDeckId ? getDeck(activeDeckId) : null;
         const pairs = dk && Array.isArray(dk.comboPairs) ? dk.comboPairs : [];
         if (pairs.length) {
@@ -3545,6 +3698,157 @@
 
       if (window.lucide) lucide.createIcons();
       renderCardAt(currentIndex);
+    }
+
+    function syncCommanderFieldsAfterChange(deck, removedName = '') {
+      const remaining = (deck.cards || []).filter(c => c && c.section === 'Commander');
+      if (removedName) {
+        if (deck.commander && sameCardName(deck.commander, removedName)) deck.commander = '';
+        if (deck.partnerCommander && sameCardName(deck.partnerCommander, removedName)) deck.partnerCommander = '';
+      }
+      if (!deck.commander && deck.partnerCommander) {
+        deck.commander = deck.partnerCommander;
+        deck.partnerCommander = '';
+      }
+      if (!deck.commander && remaining.length) {
+        deck.commander = remaining[0].name;
+      }
+      if (!deck.partnerCommander && remaining.length > 1) {
+        const second = remaining.find(c => !sameCardName(c.name, deck.commander));
+        if (second) deck.partnerCommander = second.name;
+      }
+    }
+
+    function openRemoveCommanderModal(deck, cardId, cardName) {
+      const isVirtual = !cardId || String(cardId).startsWith('virtual_');
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">Remove Commander</h3>
+              <p class="mt-0.5 text-xs text-[#9cb096]">${esc(cardName)}</p>
+            </div>
+            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+          <p class="text-xs text-[#d9e0d6]/85">Remove this duplicate/extra entry from the Commander slot?</p>
+          <div class="space-y-2">
+            <button type="button" id="rm-cmd-delete" class="tap w-full rounded-xl border border-red-500/45 bg-red-500/15 py-2.5 text-xs font-bold text-red-300 hover:bg-red-500/25">${isVirtual ? 'Remove Commander' : 'Remove from Deck (Delete Duplicate)'}</button>
+            ${!isVirtual ? `<button type="button" id="rm-cmd-main" class="tap w-full rounded-xl border border-line bg-elev py-2.5 text-xs font-semibold text-white hover:border-[#f5b82e]/50">Move to Mainboard (The 99)</button>` : ''}
+            <button type="button" id="rm-cmd-cancel" class="tap w-full rounded-xl border border-line bg-card py-2.5 text-xs font-medium text-[#9cb096]">Cancel</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('rm-cmd-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('rm-cmd-delete')?.addEventListener('click', () => {
+        if (!isVirtual) {
+          deck.cards = (deck.cards || []).filter(c => c.id !== cardId);
+        }
+        syncCommanderFieldsAfterChange(deck, cardName);
+        saveState();
+        syncDeckCombos(deck);
+        closeModal();
+        renderDeckDetail(deck);
+        toast(`Removed ${cardName}`);
+      });
+      document.getElementById('rm-cmd-main')?.addEventListener('click', () => {
+        const card = (deck.cards || []).find(c => c.id === cardId);
+        if (card) card.section = 'Mainboard';
+        syncCommanderFieldsAfterChange(deck, cardName);
+        saveState();
+        syncDeckCombos(deck);
+        closeModal();
+        renderDeckDetail(deck);
+        toast(`Moved ${cardName} to The 99`);
+      });
+    }
+
+    function openAddCommanderModal(deck) {
+      const candidates = (deck.cards || []).filter(c => {
+        if (!c || !c.name) return false;
+        if (c.section === 'Commander' || c.section === 'Sideboard' || c.section === 'Maybeboard') return false;
+        if (deck.commander && sameCardName(c.name, deck.commander)) return false;
+        if (deck.partnerCommander && sameCardName(c.name, deck.partnerCommander)) return false;
+        const m = getCardMeta(c.name);
+        return m && classifyPrimaryType(m.type) === 'Creature';
+      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">Add Commander</h3>
+              <p class="mt-0.5 text-xs text-[#9cb096]">Search any card or pick a creature from this deck.</p>
+            </div>
+            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#9cb096]" for="add-cmd-input">Search Card Name</label>
+            <input id="add-cmd-input" type="text" placeholder="e.g. Bruce Banner" autocomplete="off" class="w-full rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-white placeholder-[#6e8269] focus:border-[#f5b82e]/60 focus:outline-none" />
+            <button type="button" id="add-cmd-submit" class="tap w-full rounded-xl bg-[#f5b82e] py-2.5 text-xs font-extrabold text-[#141d12]">Add as Commander</button>
+          </div>
+          ${candidates.length ? `
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[#9cb096]">Creatures in This Deck (${candidates.length})</div>
+              <div class="max-h-56 overflow-y-auto rounded-xl border border-line bg-elev/40 divide-y divide-line/60">
+                ${candidates.map(c => `
+                  <button type="button" data-promote-cmd-id="${esc(c.id || '')}" class="tap flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-semibold text-white hover:bg-[#f5b82e]/15">
+                    <span class="truncate">${esc(c.name)}</span>
+                    <span class="shrink-0 text-[10px] font-bold text-[#f5b82e]">+ Set</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `);
+
+      const promoteOrAdd = name => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        let card = (deck.cards || []).find(c => c && sameCardName(c.name, clean));
+        if (card) {
+          card.section = 'Commander';
+        } else {
+          deck.cards = deck.cards || [];
+          deck.cards.push({ id: uid('c'), qty: 1, name: clean, section: 'Commander', set: '' });
+        }
+        const finalName = card ? card.name : clean;
+        if (!deck.commander) {
+          deck.commander = finalName;
+        } else if (!sameCardName(deck.commander, finalName)) {
+          deck.partnerCommander = finalName;
+        }
+        saveState();
+        syncDeckCombos(deck);
+        ensureCardMeta([finalName]).then(() => {
+          prefetchCommanderColors(true);
+          if (currentView === 'detail' && activeDeckId === deck.id) renderDeckDetail(deck);
+        }).catch(() => {});
+        closeModal();
+        renderDeckDetail(deck);
+        toast(`Added ${finalName} to Commander`);
+      };
+
+      const input = document.getElementById('add-cmd-input');
+      if (input && typeof attachAutocomplete === 'function') {
+        attachAutocomplete(input);
+        setTimeout(() => input.focus(), 60);
+      }
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('add-cmd-submit')?.addEventListener('click', () => promoteOrAdd(input ? input.value : ''));
+      input?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          promoteOrAdd(input.value);
+        }
+      });
+      document.querySelectorAll('[data-promote-cmd-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const card = (deck.cards || []).find(c => c.id === btn.dataset.promoteCmdId);
+          if (card) promoteOrAdd(card.name);
+        });
+      });
     }
 
     function toEdhrecSlug(name) {
@@ -4562,7 +4866,7 @@
             </div>
             <div class="border-t border-line/70 pt-3">
               <h4 class="font-bold text-white mb-0.5">Sync &amp; Updates</h4>
-              <p class="text-[#9cb096]">The &ldquo;Sync Now&rdquo; button will also download the latest list of Game Changers, Fast Mana, and 2-card combos available.</p>
+              <p class="text-[#9cb096]">The &ldquo;Sync Now&rdquo; button will also download the latest list of Game Changers, Fast Mana, Mass Land Denial, and 2-card combos available.</p>
             </div>
           </div>
           <button type="button" id="about-ok" class="tap w-full rounded-xl bg-elev border border-line py-2.5 text-xs font-semibold text-white">Close</button>
