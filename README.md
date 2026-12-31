@@ -26,24 +26,32 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 ## Changelog
 
-### v21 (2026-12-31)
+### v24 (2026-12-31)
 
-* **Fixed jumping Life Counter menu button:** Wrapped the center hexagon button in a stationary centered container so pressing it no longer overrides its centering transform and makes it jump under your thumb.
+* **Radial pinwheel center menu:** Tapping the center hexagon now dims the board and fans out five spring-animated pill buttons (**Restart**, **High Roll**, **Log Win**, **Players**, **Exit**) around the **X** hexagon—matching your reference video.
 
-### v20 (2026-12-31)
+* **Split Partner sub-cards & sliding drawer lip:** In **Commander Damage** mode, opponents with **Partners** now split into two distinct rounded cards with a crisp black gutter between them. The swipe-up options drawer now shows a matching colored grab-bar lip along the top edge to slide back shut.
 
-* **Life Counter full-screen centering fix:** Fixed the **4-player** grid accidentally rendering 3 rows (leaving a blank bottom third) so 4-player games now fill the entire screen with the center hexagon button dead-center between all four seats. Also aligned the **5-player** center button right at the 4-way corner of the top four seats (`33.33%`).
+* **Smoother transitions & pastel star High Roll:** Added crisp `cubic-bezier` card-in transitions, tighter uniform `5px` gutters between seats, and a shifting pastel rainbow gradient with star confetti dots for the High Roll winner.
 
-### v19 (2026-12-31)
+### v23 (2026-12-31)
 
-* **New Life Counter tab (`Life`):** Full-screen tabletop layouts for **2–6 players** (40 / 30 / 20 starting life) with an animated **d20 first-player roll**, Wake Lock so your phone stays awake, translucent `−` / `+` buttons (tap for **±1**, hold for **±5**), and always-visible color-coded **commander damage dots** on every seat.
+* **Deck Value & exact printing fix:** Rebuilt deck value calculation to match each card's exact **set & collector number** (plus foil/etched finish and flavor/printed names) via Scryfall `/cards/collection`, with automatic per-card fallback retries so unpriced or missing printings no longer drop whole batches. Card preview caching also keys on normalized set + collector number so art and prices always match that specific printing.
 
-* **Seat gestures & viewer-oriented Commander Damage:** Swipe **up** on any seat to pick its color, name (autofilled from saved opponents), **Partners**, **Poison** counter, or **Kill**. Swipe **left or right** to open **Commander Damage** with every opponent's counter rotated to **face you**—each point auto-subtracts from your life total.
+* **Persist location on refresh:** DeckTally now saves your current tab, open deck, and sub-tab in `localStorage` (`decktally_nav_v1`) so refreshing the page keeps you right where you were instead of jumping back to Decks.
 
-* **KO confirmation & 50 silly sayings:** Reaching `0` life, `21` commander damage from one source, or `10` poison counters asks **"Are you knocked out?"** (Yes / No). KO'd seats cycle randomly through **50 ironic MTG sayings** every 5–8 seconds (with a **Revive** button). Finish & confirm the winner from the center menu to log the game straight into DeckTally.
+* **Commander color identity pie on Stats:** Changed the overall Color Pie diagram on the **Stats** page to reflect the **color identity of your commanders** (including partner combinations and colorless decks) instead of individual cards in your decks.
 
-### Earlier updates (v18 & earlier)
+### v22 (2026-12-31)
 
-* Added vertical card-preview swiping (v18), tappable **Games Logged** full game editor on Stats (v17), **Winner** crown tagging on Losses (v16), **Edit last game** & full past-game editing (v15), legendary `is:commander` autocomplete & flavor-name art refresh (v14), Commander add/remove buttons & **Mass Land Denial** purple dots / Bracket 5 rule (v13), tap-to-flip double-faced cards & Room/Adventure/Preparation/MDFC grouping fixes (v12), 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** (v6), PWA install/offline sync, color pips, set names, and Moxfield/ManaBox import fixes.
+* **Life Counter rotated-box scaling & Partner fix:** Switched seats to CSS container queries (`container-type: size`) so rotated seats swap width and height accurately on every phone screen. **Partner** commander damage now splits cleanly into two full, readable tallies side-by-side (`P1` / `P2`) without clipping off the edges.
+
+* **Logo font, bigger numbers & responsive drawer:** Applied DeckTally's **Luckiest Guy** display font and larger native-scaling numbers across life totals, d20 rolls, commander damage, and K.O. overlays. Tightened the swipe-up **color picker & options drawer** so swatches and buttons fit with comfortable margins on smaller screens, plus added safe-area padding (`100dvh`/`100vw`).
+
+* **Back-button exit lock:** While a Life Counter game is active, pressing the back button or swiping back from the edge stays inside the Life Counter (modals still close normally)—use the center hexagon menu to exit.
+
+### Earlier updates (v21 & earlier)
+
+* Fixed jumping center menu button (v21), fixed 4- and 5-player Life Counter full-screen centering (v20), added the **Life Counter** tab with 2–6 player layouts, d20 roll, commander damage mode, poison, KO prompts & 50 sayings (v19), vertical card-preview swiping (v18), tappable **Games Logged** full game editor on Stats (v17), **Winner** crown tagging on Losses (v16), **Edit last game** & full past-game editing (v15), legendary `is:commander` autocomplete & flavor-name art refresh (v14), Commander add/remove buttons & **Mass Land Denial** purple dots / Bracket 5 rule (v13), tap-to-flip double-faced cards & Room/Adventure/Preparation/MDFC grouping fixes (v12), 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** (v6), PWA install/offline sync, color pips, set names, and Moxfield/ManaBox import fixes.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
