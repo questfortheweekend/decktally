@@ -5450,7 +5450,7 @@
       document.getElementById('about-ok')?.addEventListener('click', () => closeModal());
     }
 
-    const APP_VERSION = 'decktally-v37';
+    const APP_VERSION = 'decktally-v38';
     document.getElementById('btn-sync-gc')?.addEventListener('click', async () => {
       const btn = document.getElementById('btn-sync-gc');
       const setBtnLabel = (htmlStr, disabled = false) => {
@@ -5775,7 +5775,7 @@
         seats.push({
           id: 'p' + (i + 1),
           name: '',
-          isMe: i === (count - 1),
+          isMe: false,
           color: defaults[i % defaults.length],
           life: startLife,
           poison: 0,
@@ -5929,7 +5929,8 @@
         phase: 'roll',
         playerCount: count,
         startingLife: startLife,
-        myDeckId: lifeState.myDeckId || (state.decks[0] ? state.decks[0].id : ''),
+        myDeckId: '',
+        log: [],
         seats: createLifeSeats(count, startLife)
       };
       saveLifeState();
@@ -6038,6 +6039,7 @@
       });
       document.getElementById('ko-confirm-yes')?.addEventListener('click', () => {
         seat.ko = true;
+        pushLifeLog({ kind: 'ko', target: seatDisplayName(seat) });
         lifeKoSayings[seat.id] = pickRandomKoSaying();
         lifePendingPrompt = false;
         if (lifeCmdViewerId === seat.id) lifeCmdViewerId = null;
@@ -6058,9 +6060,81 @@
       }
     }
 
-    function pushLifeLog(text) {
+    function seatDisplayName(seat) {
+      if (!seat) return 'Player';
+      const n = (seat.name || '').trim();
+      return n ? n : seat.id.toUpperCase();
+    }
+
+    function formatHistoryText(group) {
+      const { kind, target, source, delta } = group;
+      const abs = Math.abs(delta || 0);
+      if (kind === 'life') {
+        if (delta < 0) return `${target} took ${abs} damage`;
+        if (delta > 0) return `${target} gained ${abs} life`;
+        return `${target} had no life change`;
+      }
+      if (kind === 'cmd') {
+        if (delta > 0) return `${target} took ${abs} commander damage from ${source}`;
+        return `${target} removed ${abs} commander damage from ${source}`;
+      }
+      if (kind === 'cmd_undo') {
+        return `${target} undid ${abs} commander damage from ${source}`;
+      }
+      if (kind === 'poison') {
+        const unit = abs === 1 ? 'poison counter' : 'poison counters';
+        return delta > 0 ? `${target} gained ${abs} ${unit}` : `${target} removed ${abs} ${unit}`;
+      }
+      if (kind === 'poison_undo') {
+        const unit = abs === 1 ? 'poison counter' : 'poison counters';
+        return `${target} undid ${abs} ${unit}`;
+      }
+      if (kind === 'ko') {
+        return `${target} was knocked out`;
+      }
+      if (kind === 'revive') {
+        return `${target} revived`;
+      }
+      return group.text || '';
+    }
+
+    function formatHistoryAgo(ts) {
+      const diff = Math.max(0, Math.floor((Date.now() - (ts || Date.now())) / 1000));
+      if (diff < 10) return 'just now';
+      if (diff < 60) return `${diff}s ago`;
+      const m = Math.floor(diff / 60);
+      if (m < 60) return `${m}m ago`;
+      const h = Math.floor(m / 60);
+      return `${h}h ago`;
+    }
+
+    function pushLifeLog(entry) {
       lifeState.log = Array.isArray(lifeState.log) ? lifeState.log : [];
-      lifeState.log.unshift({ text, at: Date.now() });
+      const now = Date.now();
+      if (typeof entry === 'string') {
+        lifeState.log.unshift({ text: entry, at: now });
+      } else if (entry && entry.kind) {
+        const canGroup = (entry.kind === 'life' || entry.kind === 'cmd' || entry.kind === 'poison');
+        const head = lifeState.log[0];
+        if (
+          canGroup &&
+          head &&
+          head.kind === entry.kind &&
+          head.target === entry.target &&
+          (head.source || '') === (entry.source || '') &&
+          (entry.delta < 0) === (head.delta < 0) &&
+          (now - (head.at || 0)) <= 1800
+        ) {
+          head.delta += entry.delta;
+          head.at = now;
+          head.text = formatHistoryText(head);
+          saveLifeState();
+          return;
+        }
+        const item = Object.assign({}, entry, { at: now });
+        item.text = formatHistoryText(item);
+        lifeState.log.unshift(item);
+      }
       if (lifeState.log.length > 100) lifeState.log.length = 100;
       saveLifeState();
     }
@@ -6071,23 +6145,23 @@
         <div class="p-5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-base font-extrabold text-white">Damage Log</h3>
-              <p class="text-[11px] text-[#9cb096]">Recent life, commander damage, poison &amp; K.O. events</p>
+              <h3 class="text-base font-extrabold text-white">History</h3>
+              <p class="text-[11px] text-[#9cb096]">Recent life, commander damage, poison &amp; knockouts</p>
             </div>
             <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
           </div>
           ${items.length ? `
             <div class="max-h-[55vh] overflow-y-auto space-y-1.5 pr-1">
               ${items.map(it => {
-                const t = new Date(it.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const ago = formatHistoryAgo(it.at);
                 return `<div class="flex items-center justify-between gap-2 rounded-xl border border-line bg-elev px-3 py-2 text-xs">
                   <span class="font-medium text-white">${esc(it.text)}</span>
-                  <span class="shrink-0 text-[10px] text-[#8ba085]">${t}</span>
+                  <span class="shrink-0 text-[10px] text-[#8ba085]">${ago}</span>
                 </div>`;
               }).join('')}
             </div>
-            <button type="button" id="log-clear" class="tap w-full rounded-xl border border-line bg-card py-2 text-xs font-bold text-[#9cb096]">Clear Log</button>
-          ` : `<p class="py-6 text-center text-xs text-[#9cb096]">No changes logged yet this game.</p>`}
+            <button type="button" id="log-clear" class="tap w-full rounded-xl border border-line bg-card py-2 text-xs font-bold text-[#9cb096]">Clear History</button>
+          ` : `<p class="py-6 text-center text-xs text-[#9cb096]">No events recorded yet this game.</p>`}
         </div>
       `);
       document.getElementById('m-close')?.addEventListener('click', () => closeModal());
@@ -6106,7 +6180,7 @@
       bumpLifeDelta(`life_${seat.id}`, delta);
       const valEl = document.querySelector(`[data-life-val="${seat.id}"]`);
       if (valEl) valEl.textContent = seat.life;
-      pushLifeLog(`${seat.name || seat.id.toUpperCase()}: ${delta > 0 ? '+' : ''}${delta} life (${seat.life})`);
+      pushLifeLog({ kind: 'life', target: seatDisplayName(seat), delta });
       if (seat.life <= 0) {
         checkSeatLethal(seat, `Life reached ${seat.life}`, 'life');
       }
@@ -6133,11 +6207,11 @@
       if (dmgEl) dmgEl.textContent = next;
       const _sn = srcSeat.name || srcSeat.id.toUpperCase();
       const _vn = viewer.name || viewer.id.toUpperCase();
-      pushLifeLog(`${_vn}: ${actual > 0 ? '−' : '+'}${Math.abs(actual)} (cmd from ${_sn} · ${next})`);
+      pushLifeLog({ kind: 'cmd', target: seatDisplayName(viewer), source: seatDisplayName(srcSeat), delta: actual });
       toast(`${_vn} ${actual > 0 ? '−' : '+'}${Math.abs(actual)} cmd (${_sn})`, () => {
         viewer.cmd[srcId][slotIdx] = cur;
         viewer.life += actual;
-        pushLifeLog(`${_vn}: Undo cmd (${_sn})`);
+        pushLifeLog({ kind: 'cmd_undo', target: seatDisplayName(viewer), source: seatDisplayName(srcSeat), delta: Math.abs(actual) });
         saveLifeState();
         renderLifeCounterView();
       });
@@ -6157,10 +6231,10 @@
       seat.poison = Math.max(0, _prevP + delta);
       if (seat.poison !== _prevP) {
         const _pn = seat.name || seat.id.toUpperCase();
-        pushLifeLog(`${_pn}: ${delta > 0 ? '+' : ''}${seat.poison - _prevP} poison (${seat.poison})`);
+        pushLifeLog({ kind: 'poison', target: seatDisplayName(seat), delta: seat.poison - _prevP });
         toast(`${_pn} poison: ${seat.poison}`, () => {
           seat.poison = _prevP;
-          pushLifeLog(`${_pn}: Undo poison (${_prevP})`);
+          pushLifeLog({ kind: 'poison_undo', target: seatDisplayName(seat), delta: Math.abs(seat.poison - _prevP) });
           saveLifeState();
           renderLifeCounterView();
         });
@@ -6328,58 +6402,95 @@
 
     function openLifeNameModal(seat, rotDeg = 0) {
       const known = getAllOpponentNames();
+      let kbMode = 'abc';
+      let kbShift = !(seat.name || '').trim(); // Auto-cap first character on empty name
+
+      function renderCustomKb() {
+        const rowsAbc = [
+          ['q','w','e','r','t','y','u','i','o','p'],
+          ['a','s','d','f','g','h','j','k','l'],
+          ['SHIFT','z','x','c','v','b','n','m','BACK'],
+          ['NUM',',','SPACE','.','DONE']
+        ];
+        const rowsNum = [
+          ['1','2','3','4','5','6','7','8','9','0'],
+          ['-','/',':',';','(',')','$','&','@'],
+          ['ABC','"',',','.','?','!','\'','_','BACK'],
+          ['ABC',',','SPACE','.','DONE']
+        ];
+        const rows = kbMode === 'num' ? rowsNum : rowsAbc;
+        return rows.map((row, ri) => {
+          const pad = (ri === 1) ? 'px-2.5' : '';
+          return `<div class="flex items-center justify-center gap-1 ${pad}">` + row.map(k => {
+            if (k === 'SHIFT') {
+              return `<button type="button" data-kb-key="SHIFT" class="tap flex h-8 flex-[1.35] items-center justify-center rounded-lg border border-white/10 ${kbShift ? 'bg-[#6cc04a] text-[#0b1209]' : 'bg-[#2a3b26] text-white'} text-[11px] font-bold">⇧</button>`;
+            }
+            if (k === 'BACK') {
+              return `<button type="button" data-kb-key="BACK" class="tap flex h-8 flex-[1.35] items-center justify-center rounded-lg border border-white/10 bg-[#2a3b26] text-[12px] font-bold text-white">⌫</button>`;
+            }
+            if (k === 'NUM' || k === 'ABC') {
+              const label = k === 'NUM' ? '?123' : 'ABC';
+              return `<button type="button" data-kb-key="TOGGLE" class="tap flex h-8 flex-[1.45] items-center justify-center rounded-lg border border-white/10 bg-[#2a3b26] text-[10px] font-extrabold text-[#d9e0d6]">${label}</button>`;
+            }
+            if (k === 'SPACE') {
+              return `<button type="button" data-kb-key="SPACE" class="tap flex h-8 flex-[3.8] items-center justify-center rounded-lg border border-white/10 bg-[#22301f] text-[10px] font-semibold text-[#9cb096]">space</button>`;
+            }
+            if (k === 'DONE') {
+              return `<button type="button" data-kb-key="DONE" class="tap flex h-8 flex-[1.55] items-center justify-center rounded-lg bg-[#6cc04a] text-[11px] font-extrabold text-[#0b1209]">↵</button>`;
+            }
+            const out = (kbMode === 'abc' && kbShift) ? k.toUpperCase() : k;
+            return `<button type="button" data-kb-key="${esc(out)}" class="tap flex h-8 flex-1 min-w-0 items-center justify-center rounded-lg border border-white/10 bg-[#22301f] text-[13px] font-semibold text-white active:bg-[#3a5234]">${esc(out)}</button>`;
+          }).join('') + `</div>`;
+        }).join('');
+      }
+
       openModal(`
-        <div class="p-5 space-y-4">
+        <div class="p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">Seat Name</h3>
-            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+            <h3 class="text-sm font-extrabold text-white">Seat Name</h3>
+            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
           </div>
-          <input id="ln-input" type="text" maxlength="32" value="${esc(seat.name || '')}" placeholder="e.g. Sam" class="w-full rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-white placeholder-[#6e8269] focus:border-[#f5b82e] focus:outline-none" />
+          <input id="ln-input" type="text" readonly inputmode="none" maxlength="32" value="${esc(seat.name || '')}" placeholder="Tap keys below..." class="w-full rounded-xl border border-[#f5b82e]/80 bg-elev px-3 py-2 text-sm font-semibold text-white placeholder-[#6e8269] focus:outline-none" />
           ${known.length ? `
-            <div class="space-y-1.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-[#6e8269]">Saved Opponents</div>
-              <div class="flex flex-wrap gap-1.5">
-                ${known.slice(0, 12).map(n => `<button type="button" data-ln-pick="${esc(n)}" class="tap rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-[#d9e0d6] hover:border-[#f5b82e]">${esc(n)}</button>`).join('')}
-              </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              ${known.slice(0, 12).map(n => `<button type="button" data-ln-pick="${esc(n)}" class="tap shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-medium text-[#d9e0d6] hover:border-[#f5b82e]">${esc(n)}</button>`).join('')}
             </div>
           ` : ''}
-          <label class="flex items-center gap-2.5 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-xs font-semibold text-white cursor-pointer">
-            <input id="ln-is-me" type="checkbox" ${seat.isMe ? 'checked' : ''} class="h-4 w-4 accent-[#6cc04a]" />
+          <label class="flex items-center gap-2 rounded-xl border border-line bg-elev px-3 py-2 text-[11px] font-semibold text-white cursor-pointer">
+            <input id="ln-is-me" type="checkbox" ${seat.isMe ? 'checked' : ''} class="h-3.5 w-3.5 accent-[#6cc04a]" />
             <span>This is my seat (tracks Win/Loss for my deck)</span>
           </label>
           <div id="ln-deck-wrap" class="${seat.isMe ? '' : 'hidden'} space-y-1">
-            <label class="text-[11px] font-semibold text-[#9cb096]" for="ln-deck-select">My Deck</label>
-            <select id="ln-deck-select" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-xs text-white focus:border-[#6cc04a] focus:outline-none">
+            <select id="ln-deck-select" class="w-full rounded-xl border border-line bg-elev px-3 py-1.5 text-[11px] text-white focus:border-[#6cc04a] focus:outline-none">
               ${(state.decks || []).map(d => `<option value="${esc(d.id)}" ${lifeState.myDeckId === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
             </select>
           </div>
           <div class="flex gap-2">
-            <button type="button" id="ln-cancel" class="tap flex-1 rounded-xl border border-line bg-elev py-2.5 text-xs font-semibold text-white">Cancel</button>
-            <button type="button" id="ln-save" class="tap flex-1 rounded-xl bg-[#6cc04a] py-2.5 text-xs font-extrabold text-[#0b1209]">Save</button>
+            <button type="button" id="ln-cancel" class="tap flex-1 rounded-xl border border-line bg-elev py-2 text-xs font-semibold text-white">Cancel</button>
+            <button type="button" id="ln-save" class="tap flex-1 rounded-xl bg-[#6cc04a] py-2 text-xs font-extrabold text-[#0b1209]">Save</button>
           </div>
+          <div id="ln-custom-kb" class="select-none space-y-1 pt-1 border-t border-line/70">${renderCustomKb()}</div>
         </div>
       `);
-      // Orient Seat Name modal toward the player who opened it
-      if (rotDeg) {
-        const _mr = document.getElementById('modal-root');
-        const _mc = document.getElementById('modal-card');
-        if (_mr) { _mr.classList.remove('items-end'); _mr.classList.add('items-center'); }
-        if (_mc) {
-          _mc.style.transform = `rotate(${rotDeg}deg)`;
-          _mc.style.maxWidth = (rotDeg === 90 || rotDeg === -90) ? 'min(340px, 78vh)' : '440px'; _mc.style.maxHeight = (rotDeg === 90 || rotDeg === -90) ? '76vw' : '82vh'; _mc.style.overflowY = 'auto';
-          _mc.style.margin = 'auto';
-        }
+
+      // Orient Seat Name modal + custom keyboard toward the seat on ALL seats consistently
+      const _mr = document.getElementById('modal-root');
+      const _mc = document.getElementById('modal-card');
+      if (_mr) { _mr.classList.remove('items-end'); _mr.classList.add('items-center'); }
+      if (_mc) {
+        _mc.style.transform = rotDeg ? `rotate(${rotDeg}deg)` : '';
+        _mc.style.maxWidth = (rotDeg === 90 || rotDeg === -90) ? 'min(420px, 86vh)' : 'min(420px, 94vw)';
+        _mc.style.maxHeight = (rotDeg === 90 || rotDeg === -90) ? '90vw' : '88vh';
+        _mc.style.overflowY = 'auto';
+        _mc.style.margin = 'auto';
       }
-            const input = document.getElementById('ln-input');
+
+      const input = document.getElementById('ln-input');
+      const kbWrap = document.getElementById('ln-custom-kb');
       const isMeCb = document.getElementById('ln-is-me');
       const deckWrap = document.getElementById('ln-deck-wrap');
-      isMeCb?.addEventListener('change', () => deckWrap.classList.toggle('hidden', !isMeCb.checked));
-      document.querySelectorAll('[data-ln-pick]').forEach(b => {
-        b.addEventListener('click', () => { input.value = b.dataset.lnPick; });
-      });
-      document.getElementById('m-close')?.addEventListener('click', closeModal);
-      document.getElementById('ln-cancel')?.addEventListener('click', closeModal);
-      document.getElementById('ln-save')?.addEventListener('click', () => {
+
+      const saveSeatName = () => {
         seat.name = input.value.trim();
         if (isMeCb.checked) {
           lifeState.seats.forEach(s => { s.isMe = (s.id === seat.id); });
@@ -6391,7 +6502,72 @@
         saveLifeState();
         closeModal();
         renderLifeCounterView();
+      };
+
+      const bindKb = () => {
+        kbWrap.querySelectorAll('[data-kb-key]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const k = btn.dataset.kbKey;
+            if (k === 'SHIFT') {
+              kbShift = !kbShift;
+              kbWrap.innerHTML = renderCustomKb();
+              bindKb();
+              return;
+            }
+            if (k === 'TOGGLE') {
+              kbMode = (kbMode === 'abc') ? 'num' : 'abc';
+              kbWrap.innerHTML = renderCustomKb();
+              bindKb();
+              return;
+            }
+            if (k === 'BACK') {
+              input.value = input.value.slice(0, -1);
+              if (!input.value.length && kbMode === 'abc') {
+                kbShift = true;
+                kbWrap.innerHTML = renderCustomKb();
+                bindKb();
+              }
+              return;
+            }
+            if (k === 'SPACE') {
+              if (input.value.length < 32) input.value += ' ';
+              if (kbMode === 'abc') {
+                kbShift = true;
+                kbWrap.innerHTML = renderCustomKb();
+                bindKb();
+              }
+              return;
+            }
+            if (k === 'DONE') {
+              saveSeatName();
+              return;
+            }
+            if (input.value.length < 32) {
+              input.value += k;
+              if (kbMode === 'abc' && kbShift) {
+                kbShift = false;
+                kbWrap.innerHTML = renderCustomKb();
+                bindKb();
+              }
+            }
+          });
+        });
+      };
+      bindKb();
+
+      isMeCb?.addEventListener('change', () => deckWrap.classList.toggle('hidden', !isMeCb.checked));
+      document.querySelectorAll('[data-ln-pick]').forEach(b => {
+        b.addEventListener('click', () => {
+          input.value = b.dataset.lnPick;
+          kbShift = false;
+          kbWrap.innerHTML = renderCustomKb();
+          bindKb();
+        });
       });
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('ln-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('ln-save')?.addEventListener('click', saveSeatName);
     }
 
     function openLifeFinishModal(defaultWinnerId = '') {
@@ -6724,7 +6900,7 @@
               <button type="button" id="lr-finish" class="life-radial-pill pointer-events-auto rounded-full bg-[#c08bff] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider text-black shadow-xl" style="--ang:120deg;--delay:60ms;">Log Win</button>
               <button type="button" id="lr-exit" class="life-radial-pill pointer-events-auto rounded-full bg-[#ff5d73] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider text-black shadow-xl" style="--ang:180deg;--delay:90ms;">Exit</button>
               <button type="button" id="lr-players" class="life-radial-pill pointer-events-auto rounded-full bg-[#5fe08a] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider text-black shadow-xl" style="--ang:240deg;--delay:120ms;">Players</button>
-              <button type="button" id="lr-log" class="life-radial-pill pointer-events-auto rounded-full bg-[#ff922b] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider text-black shadow-xl" style="--ang:300deg;--delay:150ms;">Log</button>
+              <button type="button" id="lr-log" class="life-radial-pill pointer-events-auto rounded-full bg-[#ff922b] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider text-black shadow-xl" style="--ang:300deg;--delay:150ms;">History</button>
             </div>
           ` : ''}
 
@@ -6780,6 +6956,9 @@
           s.poison = 0;
           s.cmd = {};
           s.ko = false;
+          s.dismissedLifeZero = false;
+          s.dismissedPoison = false;
+          s.dismissedCmd = {};
         });
         lifeState.phase = 'play';
         lifeCmdViewerId = null;
@@ -6836,6 +7015,7 @@
           const seat = seats.find(s => s.id === b.dataset.koRevive);
           if (!seat) return;
           seat.ko = false;
+          pushLifeLog({ kind: 'revive', target: seatDisplayName(seat) });
           if (seat.life <= 0) seat.life = 1;
           seat.dismissedLifeZero = true;
           clearLifeKoTimer(seat.id);
