@@ -5452,12 +5452,12 @@
     }
 
     function getLifeGridRows(count) {
-      if (count <= 3) return '1fr 1fr';
+      if (count <= 4) return '1fr 1fr';
       return '1fr 1fr 1fr';
     }
 
     function getCenterBtnTop(count) {
-      if (count === 5) return '66.66%';
+      if (count === 5) return '33.33%';
       if (count === 6) return '66.66%';
       return '50%';
     }
@@ -6183,10 +6183,12 @@
             ${seatsHtml}
           </div>
 
-          <!-- Center Hexagon Action Button -->
-          <button type="button" id="life-center-btn" class="tap life-hex absolute left-1/2 z-20 flex h-12 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center shadow-2xl ${viewerSeat ? 'bg-[#f5b82e] text-[#171206]' : (isRoll ? 'bg-white text-black' : 'bg-[#0f170e] text-white ring-2 ring-white/80')}" style="top:${centerTop};" aria-label="Menu">
-            <i data-lucide="${viewerSeat ? 'swords' : (isRoll ? (lifeRolling ? 'dices' : 'play') : 'menu')}" class="h-5 w-5"></i>
-          </button>
+          <!-- Center Hexagon Action Button (stationary centered wrapper so tap scale never shifts it) -->
+          <div class="absolute left-1/2 z-20 -translate-x-1/2 -translate-y-1/2" style="top:${centerTop};">
+            <button type="button" id="life-center-btn" class="tap life-hex flex h-12 w-14 items-center justify-center shadow-2xl ${viewerSeat ? 'bg-[#f5b82e] text-[#171206]' : (isRoll ? 'bg-white text-black' : 'bg-[#0f170e] text-white ring-2 ring-white/80')}" aria-label="Menu">
+              <i data-lucide="${viewerSeat ? 'swords' : (isRoll ? (lifeRolling ? 'dices' : 'play') : 'menu')}" class="h-5 w-5"></i>
+            </button>
+          </div>
         </div>
       `;
       if (window.lucide) lucide.createIcons();

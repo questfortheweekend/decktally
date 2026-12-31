@@ -26,6 +26,14 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 ## Changelog
 
+### v21 (2026-12-31)
+
+* **Fixed jumping Life Counter menu button:** Wrapped the center hexagon button in a stationary centered container so pressing it no longer overrides its centering transform and makes it jump under your thumb.
+
+### v20 (2026-12-31)
+
+* **Life Counter full-screen centering fix:** Fixed the **4-player** grid accidentally rendering 3 rows (leaving a blank bottom third) so 4-player games now fill the entire screen with the center hexagon button dead-center between all four seats. Also aligned the **5-player** center button right at the 4-way corner of the top four seats (`33.33%`).
+
 ### v19 (2026-12-31)
 
 * **New Life Counter tab (`Life`):** Full-screen tabletop layouts for **2–6 players** (40 / 30 / 20 starting life) with an animated **d20 first-player roll**, Wake Lock so your phone stays awake, translucent `−` / `+` buttons (tap for **±1**, hold for **±5**), and always-visible color-coded **commander damage dots** on every seat.
@@ -34,16 +42,8 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 * **KO confirmation & 50 silly sayings:** Reaching `0` life, `21` commander damage from one source, or `10` poison counters asks **"Are you knocked out?"** (Yes / No). KO'd seats cycle randomly through **50 ironic MTG sayings** every 5–8 seconds (with a **Revive** button). Finish & confirm the winner from the center menu to log the game straight into DeckTally.
 
-### v18 (2026-12-31)
+### Earlier updates (v18 & earlier)
 
-* **Vertical card-preview swiping:** Changed the card preview swipe gesture to **up/down** (swipe up for next card, swipe down for previous) while keeping the **‹ Prev / Next ›** buttons and arrow keys intact.
-
-### v17 (2026-12-31)
-
-* **Tappable "Games Logged" on Stats:** Tap the **Games Logged** card on the **Stats** page to open a scrollable log of every game across all decks (newest first). Tap any row to edit its **outcome** (Win/Loss/Draw), **opponents**, **Winner**, or **note**—or delete it with the trash icon—with stats updating immediately.
-
-### Earlier updates (v16 & earlier)
-
-* Added **Winner** crown tagging on Losses (v16), **Edit last game** & full past-game editing (v15), legendary `is:commander` autocomplete & flavor-name art refresh (v14), Commander add/remove buttons & **Mass Land Denial** purple dots / Bracket 5 rule (v13), tap-to-flip double-faced cards & Room/Adventure/Preparation/MDFC grouping fixes (v12), 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** (v6), PWA install/offline sync, color pips, set names, and Moxfield/ManaBox import fixes.
+* Added vertical card-preview swiping (v18), tappable **Games Logged** full game editor on Stats (v17), **Winner** crown tagging on Losses (v16), **Edit last game** & full past-game editing (v15), legendary `is:commander` autocomplete & flavor-name art refresh (v14), Commander add/remove buttons & **Mass Land Denial** purple dots / Bracket 5 rule (v13), tap-to-flip double-faced cards & Room/Adventure/Preparation/MDFC grouping fixes (v12), 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** (v6), PWA install/offline sync, color pips, set names, and Moxfield/ManaBox import fixes.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
