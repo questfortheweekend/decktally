@@ -75,6 +75,38 @@
       to { opacity: 1; transform: translate(-50%, 0); }
     }
     .card-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .life-rainbow {
+      background: linear-gradient(135deg, #ff7eb3 0%, #ffd479 25%, #a8ff78 50%, #78e4ff 75%, #c792ff 100%);
+      animation: lifePulse 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes lifePulse {
+      from { filter: brightness(1); transform: scale(1); }
+      to { filter: brightness(1.08); transform: scale(1.015); }
+    }
+    .life-hex {
+      clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
+    }
+    .life-seat {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .life-delta-pop {
+      animation: lifeDeltaFade 1.1s ease-out forwards;
+    }
+    @keyframes lifeDeltaFade {
+      0% { opacity: 1; transform: translateY(0) scale(1.05); }
+      70% { opacity: 0.95; transform: translateY(-6px) scale(1); }
+      100% { opacity: 0; transform: translateY(-14px) scale(0.95); }
+    }
+    .life-saying-fade {
+      animation: lifeSayingIn 0.45s ease-out;
+    }
+    @keyframes lifeSayingIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -156,7 +188,10 @@
           <div id="det-recent-wrap" class="mt-3 pt-3 border-t border-line/70 hidden">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[11px] font-medium text-[#9cb096]">Recent games</span>
-              <button id="btn-view-history" class="text-[11px] font-semibold text-[#f5b82e]">Manage</button>
+              <div class="flex items-center gap-3">
+                <button id="btn-edit-last-game" type="button" class="text-[11px] font-semibold text-[#8ee368]">Edit last game</button>
+                <button id="btn-view-history" type="button" class="text-[11px] font-semibold text-[#f5b82e]">Manage</button>
+              </div>
             </div>
             <div id="det-recent" class="flex flex-wrap gap-1.5"></div>
           </div>
@@ -259,11 +294,14 @@
               <div id="stats-wr" class="mt-1 text-2xl font-extrabold text-white">—</div>
               <div id="stats-record" class="mt-0.5 text-xs text-[#9cb096]">0W · 0L · 0D</div>
             </div>
-            <div class="rounded-2xl border border-line bg-card p-4">
-              <div class="text-[11px] font-medium text-[#9cb096]">Games Logged</div>
+            <button id="btn-stats-games" type="button" class="tap rounded-2xl border border-line bg-card p-4 text-left transition hover:border-[#6cc04a]/50">
+              <div class="flex items-center justify-between gap-1 text-[11px] font-medium text-[#9cb096]">
+                <span>Games Logged</span>
+                <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-[#f5b82e]/80"></i>
+              </div>
               <div id="stats-games" class="mt-1 text-2xl font-extrabold text-white">0</div>
               <div id="stats-decks" class="mt-0.5 text-xs text-[#9cb096]">0 decks tracked</div>
-            </div>
+            </button>
           </div>
         </div>
 
@@ -416,8 +454,15 @@
         <i data-lucide="disc-3" class="h-5 w-5"></i>
         <span>Picker</span>
       </button>
+      <button data-nav="life" class="nav-tab tap flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold">
+        <i data-lucide="heart" class="h-5 w-5"></i>
+        <span>Life</span>
+      </button>
     </nav>
   </div>
+
+  <!-- Full-Screen Tabletop Life Counter View -->
+  <div id="view-life" class="fixed inset-0 z-40 hidden bg-black text-white overflow-hidden"></div>
 
   <!-- Modal Root -->
   <div id="modal-root" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
@@ -1882,6 +1927,15 @@
       document.getElementById('view-detail').classList.toggle('hidden', view !== 'detail');
       document.getElementById('view-stats').classList.toggle('hidden', view !== 'stats');
       document.getElementById('view-picker').classList.toggle('hidden', view !== 'picker');
+      const lifeEl = document.getElementById('view-life');
+      if (lifeEl) lifeEl.classList.toggle('hidden', view !== 'life');
+      if (view === 'life') {
+        requestLifeWakeLock();
+        renderLifeCounterView();
+      } else {
+        releaseLifeWakeLock();
+        stopAllLifeKoTimers();
+      }
       document.getElementById('btn-back').classList.toggle('hidden', view !== 'detail');
 
       // Update bottom nav highlight
@@ -1895,6 +1949,7 @@
       const actions = document.getElementById('header-actions');
       actions.innerHTML = '';
 
+      if (view === 'life') return;
       document.getElementById('brand-icon').classList.toggle('hidden', view === 'decks' || view === 'detail');
       document.getElementById('brand-wordmark').classList.toggle('hidden', view !== 'decks');
       document.getElementById('stats-wordmark').classList.toggle('hidden', view !== 'stats');
@@ -2736,12 +2791,13 @@
             seenInGame.add(key);
             let entry = map.get(key);
             if (!entry) {
-              entry = { name, w: 0, l: 0, d: 0, total: 0 };
+              entry = { name, w: 0, l: 0, d: 0, total: 0, won: 0 };
               map.set(key, entry);
             }
             if (r.outcome === 'W') entry.w += 1;
             else if (r.outcome === 'L') entry.l += 1;
             else if (r.outcome === 'D') entry.d += 1;
+            if (r.winner && String(r.winner).trim().toLowerCase() === key) entry.won += 1;
             entry.total += 1;
           });
         });
@@ -2782,7 +2838,7 @@
             <div class="min-w-0">
               <div class="text-[10px] font-bold uppercase tracking-wide text-[#ff877c]">Most Losses To</div>
               <div class="truncate text-sm font-bold text-white">${esc(byLosses.name)}</div>
-              <div class="text-[11px] text-[#a7b8a1]">${byLosses.wr}% win rate (${byLosses.total} game${byLosses.total === 1 ? '' : 's'})</div>
+              <div class="text-[11px] text-[#a7b8a1]">${byLosses.wr}% win rate (${byLosses.total} game${byLosses.total === 1 ? '' : 's'}${byLosses.won ? ` · won ${byLosses.won}×` : ''})</div>
             </div>
             <div class="shrink-0 text-right text-base font-extrabold text-[#ff877c]">${byLosses.l}L</div>
           </div>
@@ -3347,10 +3403,11 @@
                       <span class="ml-2 text-xs text-[#9cb096]">${fmtDate(r.at)}</span>
                     </div>
                     ${Array.isArray(r.opponents) && r.opponents.length ? `<p class="mt-0.5 text-[11px] font-medium text-[#f5b82e]/90 break-words">vs ${esc(r.opponents.join(', '))}</p>` : ''}
+                    ${r.winner ? `<p class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-[#f8e3a8]">Winner: ${esc(r.winner)}</p>` : ''}
                     ${r.note ? `<p class="mt-0.5 text-[11px] text-[#d9e0d6] break-words">${esc(r.note)}</p>` : ''}
                   </div>
                   <div class="flex shrink-0 items-center gap-0.5">
-                    <button data-note-res="${r.id}" class="tap rounded-lg p-1.5 text-[#9cb096] hover:text-[#f5b82e]" title="Add or edit note"><i data-lucide="pencil" class="h-3.5 w-3.5"></i></button>
+                    <button data-note-res="${r.id}" class="tap rounded-lg p-1.5 text-[#9cb096] hover:text-[#f5b82e]" title="Edit game (outcome, opponents, note)"><i data-lucide="pencil" class="h-3.5 w-3.5"></i></button>
                     <button data-del-res="${r.id}" class="tap rounded-lg p-1.5 text-[#9cb096] hover:text-rose-400" title="Delete game"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
                   </div>
                 </div>
@@ -3364,30 +3421,7 @@
         btn.addEventListener('click', () => {
           const res = (deck.results || []).find(r => r.id === btn.dataset.noteRes);
           if (!res) return;
-          openModal(`
-            <form id="game-note-form" class="p-5 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Game Note</h3>
-                <button type="button" id="gn-cancel" class="text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
-              </div>
-              <input id="gn-input" type="text" maxlength="160" value="${esc(res.note || '')}" placeholder="e.g. Lost to combo T6, Sam won w/ Ur-Dragon" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#6cc04a] focus:outline-none" />
-              <div class="flex gap-2">
-                <button type="button" id="gn-back" class="tap flex-1 rounded-xl border border-line bg-elev py-2.5 text-xs font-semibold text-[#e9ede7]">Back</button>
-                <button type="submit" class="tap flex-1 rounded-xl bg-[#6cc04a] py-2.5 text-xs font-extrabold text-[#0b1209]">Save Note</button>
-              </div>
-            </form>
-          `);
-          document.getElementById('gn-cancel').addEventListener('click', () => openHistoryModal(deck));
-          document.getElementById('gn-back').addEventListener('click', () => openHistoryModal(deck));
-          document.getElementById('game-note-form').addEventListener('submit', e => {
-            e.preventDefault();
-            const val = document.getElementById('gn-input').value.trim();
-            if (val) res.note = val;
-            else delete res.note;
-            saveState();
-            openHistoryModal(deck);
-            toast('Note saved');
-          });
+          openLogGameModal(deck, res.outcome, res, () => openHistoryModal(deck));
         });
       });
       document.querySelectorAll('[data-del-res]').forEach(btn => {
@@ -3396,6 +3430,78 @@
           saveState();
           renderDeckDetail(deck);
           openHistoryModal(deck);
+        });
+      });
+    }
+
+    function openAllGamesModal() {
+      const all = [];
+      (state.decks || []).forEach(deck => {
+        (deck.results || []).forEach(r => {
+          if (r && r.id) all.push({ deck, r });
+        });
+      });
+      all.sort((a, b) => (b.r.at || 0) - (a.r.at || 0));
+
+      openModal(`
+        <div class="p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">All Games Logged (${all.length})</h3>
+              <p class="text-[11px] text-[#9cb096]">Tap any game to edit outcome, opponents, winner, or note.</p>
+            </div>
+            <button type="button" id="m-close" class="tap shrink-0 rounded-full p-1 text-[#9cb096] hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+          <div class="divide-y divide-line max-h-[60dvh] overflow-y-auto pr-0.5">
+            ${all.length ? all.map(({ deck, r }) => {
+              const label = r.outcome === 'W' ? 'WIN' : r.outcome === 'L' ? 'LOSS' : 'DRAW';
+              const badgeCls = r.outcome === 'W'
+                ? 'bg-[#6cc04a]/20 text-[#8ee368] border-[#6cc04a]/40'
+                : r.outcome === 'L'
+                  ? 'bg-[#d94336]/20 text-[#ff877c] border-[#d94336]/40'
+                  : 'bg-[#f5b82e]/15 text-[#f7cf6a] border-[#f5b82e]/40';
+              return `
+                <div class="flex items-center gap-1 py-2.5">
+                  <button type="button" data-edit-all-deck="${esc(deck.id)}" data-edit-all-res="${esc(r.id)}" class="tap flex flex-1 min-w-0 items-start justify-between gap-2 rounded-xl px-1.5 py-1 text-left transition hover:bg-elev/60">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2">
+                        <span class="shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${badgeCls}">${label}</span>
+                        <span class="truncate text-xs font-bold text-white">${esc(deck.name)}</span>
+                      </div>
+                      <div class="mt-0.5 text-[10px] text-[#9cb096]">${fmtDate(r.at)}</div>
+                      ${Array.isArray(r.opponents) && r.opponents.length ? `<p class="mt-0.5 text-[11px] font-medium text-[#f5b82e]/90 break-words">vs ${esc(r.opponents.join(', '))}</p>` : ''}
+                      ${r.winner ? `<p class="mt-0.5 text-[10px] font-bold text-[#f8e3a8]">Winner: ${esc(r.winner)}</p>` : ''}
+                      ${r.note ? `<p class="mt-0.5 text-[11px] text-[#d9e0d6] break-words">${esc(r.note)}</p>` : ''}
+                    </div>
+                    <i data-lucide="pencil" class="mt-1 h-3.5 w-3.5 shrink-0 text-[#6e8269]"></i>
+                  </button>
+                  <button type="button" data-del-all-deck="${esc(deck.id)}" data-del-all-res="${esc(r.id)}" class="tap shrink-0 rounded-lg p-1.5 text-[#9cb096] hover:text-rose-400" title="Delete game" aria-label="Delete game"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                </div>
+              `;
+            }).join('') : `<p class="py-6 text-center text-xs text-[#9cb096]">No games logged yet.</p>`}
+          </div>
+        </div>
+      `);
+
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.querySelectorAll('[data-edit-all-res]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const deck = getDeck(btn.dataset.editAllDeck);
+          const res = deck && (deck.results || []).find(r => r.id === btn.dataset.editAllRes);
+          if (!deck || !res) return;
+          openLogGameModal(deck, res.outcome, res, () => openAllGamesModal());
+        });
+      });
+      document.querySelectorAll('[data-del-all-res]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const deck = getDeck(btn.dataset.delAllDeck);
+          if (!deck) return;
+          deck.results = (deck.results || []).filter(r => r.id !== btn.dataset.delAllRes);
+          saveState();
+          if (currentView === 'stats') renderStats();
+          openAllGamesModal();
+          toast('Game deleted');
         });
       });
     }
@@ -3518,11 +3624,11 @@
       }
 
       openModal(`
-        <div id="card-preview-shell" class="p-4 space-y-3 select-none" style="touch-action: pan-y;">
+        <div id="card-preview-shell" class="p-4 space-y-3 select-none" style="touch-action: pan-x;">
           <div class="flex items-center justify-between gap-2 px-1">
             <div class="min-w-0 flex-1">
               <h3 id="card-preview-title" class="truncate text-base font-bold text-white">${esc(list[currentIndex].name)}</h3>
-              ${hasNav ? `<p id="card-preview-counter" class="text-[11px] font-medium text-[#9cb096]">${currentIndex + 1} / ${list.length} · swipe or use arrows</p>` : ''}
+              ${hasNav ? `<p id="card-preview-counter" class="text-[11px] font-medium text-[#9cb096]">${currentIndex + 1} / ${list.length} · swipe up/down or use arrows</p>` : ''}
             </div>
             <button type="button" id="m-close" class="tap shrink-0 rounded-full p-1 text-[#9cb096] hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
           </div>
@@ -3606,7 +3712,7 @@
         const body = document.getElementById('card-preview-body');
         if (!body) return;
         if (titleEl) titleEl.textContent = item.name;
-        if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${list.length} · swipe or use arrows`;
+        if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${list.length} · swipe up/down or use arrows`;
         if (pillEl) pillEl.textContent = `${currentIndex + 1} / ${list.length}`;
 
         const cached = cardCache[`${item.name}|${item.set}|${item.cn}`];
@@ -3716,9 +3822,9 @@
           if (!e.changedTouches.length) return;
           const dx = e.changedTouches[0].clientX - touchStartX;
           const dy = e.changedTouches[0].clientY - touchStartY;
-          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.2) {
             lastSwipeAt = Date.now();
-            if (dx < 0) renderCardAt(currentIndex + 1);
+            if (dy < 0) renderCardAt(currentIndex + 1);
             else renderCardAt(currentIndex - 1);
           }
         }, { passive: true });
@@ -4525,31 +4631,53 @@
         .map(x => x.name);
     }
 
-    function openLogGameModal(deck, outcome) {
+    function openLogGameModal(deck, outcome, existingResult = null, onDone = null) {
+      const isEdit = !!existingResult;
+      let currentOutcome = isEdit ? (existingResult.outcome || outcome) : outcome;
       const allKnown = getAllOpponentNames();
       const canonicalByLower = new Map(allKnown.map(n => [n.toLowerCase(), n]));
-      const selected = [];
+      const selected = (isEdit && Array.isArray(existingResult.opponents)) ? [...existingResult.opponents] : [];
+      let winnerName = (isEdit && existingResult.winner) ? String(existingResult.winner).trim() : '';
 
-      const outcomeTitle = outcome === 'W' ? 'Log Win' : outcome === 'L' ? 'Log Loss' : 'Log Draw';
-      const outcomeCls = outcome === 'W'
-        ? 'bg-[#6cc04a] text-[#0b1209]'
-        : outcome === 'L'
-          ? 'bg-[#d94336] text-white'
-          : 'bg-[#f5b82e] text-[#171206]';
+      const getOutcomeMeta = out => ({
+        title: isEdit ? 'Edit Game' : (out === 'W' ? 'Log Win' : out === 'L' ? 'Log Loss' : 'Log Draw'),
+        saveLabel: isEdit ? 'Save Changes' : (out === 'W' ? 'Save Win' : out === 'L' ? 'Save Loss' : 'Save Draw'),
+        cls: out === 'W'
+          ? 'bg-[#6cc04a] text-[#0b1209]'
+          : out === 'L'
+            ? 'bg-[#d94336] text-white'
+            : 'bg-[#f5b82e] text-[#171206]'
+      });
+      const initMeta = getOutcomeMeta(currentOutcome);
 
       openModal(`
         <div class="p-5 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${outcomeCls}">${outcomeTitle}</span>
+              <span id="log-badge" class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${initMeta.cls}">${initMeta.title}</span>
               <span class="truncate text-sm font-bold text-white">${esc(deck.name)}</span>
             </div>
             <button type="button" id="m-close" class="text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
           </div>
 
+          ${isEdit ? `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-[#9cb096]">
+                <span class="font-medium text-[#d9e0d6]">Outcome</span>
+                <span>${fmtDate(existingResult.at)}</span>
+              </div>
+              <div id="edit-outcome-row" class="grid grid-cols-3 gap-2">
+                <button type="button" data-edit-out="W" class="tap rounded-xl border py-2 text-xs font-extrabold transition">Win</button>
+                <button type="button" data-edit-out="L" class="tap rounded-xl border py-2 text-xs font-extrabold transition">Loss</button>
+                <button type="button" data-edit-out="D" class="tap rounded-xl border py-2 text-xs font-extrabold transition">Draw</button>
+              </div>
+            </div>
+          ` : ''}
+
           <div class="space-y-2">
             <label class="block text-xs font-medium text-[#d9e0d6]">Opponents (optional)</label>
             <div id="opp-selected-chips" class="flex flex-wrap gap-1.5 empty:hidden"></div>
+            <div id="opp-winner-hint" class="hidden text-[11px] font-medium text-[#f5b82e]"></div>
             <div class="relative flex gap-2">
               <input id="opp-input" type="text" maxlength="40" autocomplete="off" placeholder="Type opponent name…" class="min-w-0 flex-1 rounded-xl border border-line bg-elev px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#6cc04a] focus:outline-none" />
               <button type="button" id="opp-add-btn" class="tap shrink-0 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-xs font-bold text-[#f5b82e]">Add</button>
@@ -4563,12 +4691,12 @@
 
           <div>
             <label class="mb-1 block text-xs font-medium text-[#d9e0d6]">Note (optional)</label>
-            <input id="log-note-input" type="text" maxlength="160" placeholder="e.g. Won T8 via combat" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:border-[#6cc04a] focus:outline-none" />
+            <input id="log-note-input" type="text" maxlength="160" value="${isEdit ? esc(existingResult.note || '') : ''}" placeholder="e.g. Won T8 via combat" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:border-[#6cc04a] focus:outline-none" />
           </div>
 
           <div class="flex gap-2 pt-1">
             <button type="button" id="log-cancel" class="tap flex-1 rounded-xl border border-line bg-elev py-3 text-xs font-semibold text-[#e9ede7]">Cancel</button>
-            <button type="button" id="log-save" class="tap flex-1 rounded-xl py-3 text-xs font-extrabold ${outcomeCls}">Save ${outcomeTitle.replace('Log ', '')}</button>
+            <button type="button" id="log-save" class="tap flex-1 rounded-xl py-3 text-xs font-extrabold ${initMeta.cls}">${initMeta.saveLabel}</button>
           </div>
         </div>
       `);
@@ -4576,6 +4704,7 @@
       const input = document.getElementById('opp-input');
       const suggest = document.getElementById('opp-suggest');
       const selectedBox = document.getElementById('opp-selected-chips');
+      const winnerHint = document.getElementById('opp-winner-hint');
       const quickWrap = document.getElementById('opp-quick-wrap');
       const quickBox = document.getElementById('opp-quick-chips');
 
@@ -4592,15 +4721,47 @@
       };
 
       const renderChips = () => {
-        selectedBox.innerHTML = selected.map((name, i) => `
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-[#f5b82e]/45 bg-[#f5b82e]/15 px-2.5 py-1 text-xs font-semibold text-[#f8e3a8]">
-            ${esc(name)}
-            <button type="button" data-opp-rm="${i}" class="text-[#f5b82e]/80 hover:text-white leading-none" aria-label="Remove ${esc(name)}">×</button>
-          </span>
-        `).join('');
+        const showWinner = currentOutcome === 'L';
+        if (winnerName && (!showWinner || !selected.some(s => s.toLowerCase() === winnerName.toLowerCase()))) {
+          winnerName = '';
+        }
+        selectedBox.innerHTML = selected.map((name, i) => {
+          const isWin = showWinner && winnerName && winnerName.toLowerCase() === name.toLowerCase();
+          return `
+            <span class="inline-flex items-center gap-1 rounded-full border ${isWin ? 'border-[#f5b82e] bg-[#f5b82e]/25 text-white shadow-sm' : 'border-[#f5b82e]/45 bg-[#f5b82e]/15 text-[#f8e3a8]'} px-2.5 py-1 text-xs font-semibold">
+              ${showWinner ? `<button type="button" data-opp-win="${i}" class="tap leading-none ${isWin ? 'text-[#f5b82e]' : 'text-[#f5b82e]/45 hover:text-[#f5b82e]'}" title="${isWin ? 'Winner' : 'Mark as Winner'}" aria-label="Mark ${esc(name)} as Winner"><i data-lucide="crown" class="h-3.5 w-3.5 ${isWin ? 'fill-[#f5b82e]' : ''}"></i></button>` : ''}
+              <span>${esc(name)}</span>
+              ${isWin ? `<span class="text-[9px] font-extrabold uppercase tracking-wide text-[#f5b82e]">WIN</span>` : ''}
+              <button type="button" data-opp-rm="${i}" class="ml-0.5 text-[#f5b82e]/80 hover:text-white leading-none" aria-label="Remove ${esc(name)}">×</button>
+            </span>
+          `;
+        }).join('');
+        if (showWinner && window.lucide) lucide.createIcons();
+        if (winnerHint) {
+          if (showWinner && selected.length) {
+            winnerHint.classList.remove('hidden');
+            winnerHint.innerHTML = winnerName
+              ? `Winner: <strong class="text-white">${esc(winnerName)}</strong> (tap crown to change)`
+              : 'Tap the crown on an opponent to mark the <strong>Winner</strong> (optional)';
+          } else {
+            winnerHint.classList.add('hidden');
+            winnerHint.innerHTML = '';
+          }
+        }
+        selectedBox.querySelectorAll('[data-opp-win]').forEach(b => {
+          b.addEventListener('click', () => {
+            const nm = selected[Number(b.dataset.oppWin)] || '';
+            if (!nm) return;
+            winnerName = (winnerName && winnerName.toLowerCase() === nm.toLowerCase()) ? '' : nm;
+            renderChips();
+          });
+        });
         selectedBox.querySelectorAll('[data-opp-rm]').forEach(b => {
           b.addEventListener('click', () => {
-            selected.splice(Number(b.dataset.oppRm), 1);
+            const removed = selected.splice(Number(b.dataset.oppRm), 1)[0] || '';
+            if (removed && winnerName && winnerName.toLowerCase() === removed.toLowerCase()) {
+              winnerName = '';
+            }
             renderChips();
           });
         });
@@ -4645,14 +4806,64 @@
         }
       });
       document.getElementById('opp-add-btn').addEventListener('click', () => addOpponent(input.value));
-      document.getElementById('m-close').addEventListener('click', closeModal);
-      document.getElementById('log-cancel').addEventListener('click', closeModal);
+      const syncOutcomeButtons = () => {
+        if (!isEdit) return;
+        document.querySelectorAll('[data-edit-out]').forEach(b => {
+          const val = b.dataset.editOut;
+          const active = val === currentOutcome;
+          if (val === 'W') {
+            b.className = active
+              ? 'tap rounded-xl border border-[#6cc04a] bg-[#6cc04a]/25 py-2 text-xs font-extrabold text-[#8ee368]'
+              : 'tap rounded-xl border border-line bg-elev py-2 text-xs font-semibold text-[#9cb096]';
+          } else if (val === 'L') {
+            b.className = active
+              ? 'tap rounded-xl border border-[#d94336] bg-[#d94336]/25 py-2 text-xs font-extrabold text-[#ff877c]'
+              : 'tap rounded-xl border border-line bg-elev py-2 text-xs font-semibold text-[#9cb096]';
+          } else {
+            b.className = active
+              ? 'tap rounded-xl border border-[#f5b82e] bg-[#f5b82e]/20 py-2 text-xs font-extrabold text-[#f7cf6a]'
+              : 'tap rounded-xl border border-line bg-elev py-2 text-xs font-semibold text-[#9cb096]';
+          }
+        });
+      };
+      if (isEdit) {
+        syncOutcomeButtons();
+        document.querySelectorAll('[data-edit-out]').forEach(b => {
+          b.addEventListener('click', () => {
+            currentOutcome = b.dataset.editOut;
+            if (currentOutcome !== 'L') winnerName = '';
+            syncOutcomeButtons();
+            renderChips();
+          });
+        });
+      }
+
+      const dismiss = () => { if (onDone) onDone(); else closeModal(); };
+      document.getElementById('m-close').addEventListener('click', dismiss);
+      document.getElementById('log-cancel').addEventListener('click', dismiss);
       document.getElementById('log-save').addEventListener('click', () => {
         // If user typed a name and tapped Save without pressing Add, include it automatically
         if (input.value.trim()) addOpponent(input.value);
         const note = document.getElementById('log-note-input').value.trim();
-        const rec = { id: uid('r'), outcome, at: Date.now() };
+        if (isEdit) {
+          existingResult.outcome = currentOutcome;
+          if (selected.length) existingResult.opponents = [...selected];
+          else delete existingResult.opponents;
+          if (currentOutcome === 'L' && winnerName) existingResult.winner = winnerName;
+          else delete existingResult.winner;
+          if (note) existingResult.note = note;
+          else delete existingResult.note;
+          saveState();
+          if (currentView === 'detail' && activeDeckId === deck.id) renderDeckDetail(deck);
+          else if (currentView === 'stats') renderStats();
+          if (onDone) onDone();
+          else closeModal();
+          toast('Game updated');
+          return;
+        }
+        const rec = { id: uid('r'), outcome: currentOutcome, at: Date.now() };
         if (selected.length) rec.opponents = [...selected];
+        if (currentOutcome === 'L' && winnerName) rec.winner = winnerName;
         if (note) rec.note = note;
         deck.results = deck.results || [];
         deck.results.push(rec);
@@ -4660,7 +4871,7 @@
         saveState();
         closeModal();
         renderDeckDetail(deck);
-        const label = outcome === 'W' ? 'Win logged!' : outcome === 'L' ? 'Loss logged' : 'Draw logged';
+        const label = currentOutcome === 'W' ? 'Win logged!' : currentOutcome === 'L' ? 'Loss logged' : 'Draw logged';
         toast(label, () => {
           const d = getDeck(deck.id);
           if (!d) return;
@@ -4683,6 +4894,13 @@
       });
     });
 
+    document.getElementById('btn-edit-last-game')?.addEventListener('click', () => {
+      const deck = getDeck(activeDeckId);
+      if (!deck || !Array.isArray(deck.results) || !deck.results.length) return;
+      const last = [...deck.results].sort((a, b) => b.at - a.at)[0];
+      if (last) openLogGameModal(deck, last.outcome, last);
+    });
+    document.getElementById('btn-stats-games')?.addEventListener('click', () => openAllGamesModal());
     document.getElementById('btn-view-history').addEventListener('click', () => {
       const deck = getDeck(activeDeckId);
       if (deck) openHistoryModal(deck);
@@ -5041,6 +5259,1130 @@
     loadGameChangersCache();
     loadRemoteListsCache();
     syncAllDeckCombos();
+    // =========================================================
+    // TABLETOP LIFE COUNTER (DeckTally v19)
+    // =========================================================
+    const LIFE_STORAGE_KEY = 'decktally_life_v1';
+    const LIFE_COLORS = [
+      { id: 'pink',   bg: '#ff1f5a', text: '#0d0d0f', sub: 'rgba(13,13,15,0.48)' },
+      { id: 'lime',   bg: '#b7f500', text: '#0d0d0f', sub: 'rgba(13,13,15,0.45)' },
+      { id: 'blue',   bg: '#3f51ff', text: '#0d0d0f', sub: 'rgba(13,13,15,0.50)' },
+      { id: 'orchid', bg: '#f29bff', text: '#0d0d0f', sub: 'rgba(13,13,15,0.45)' },
+      { id: 'gold',   bg: '#ffd000', text: '#0d0d0f', sub: 'rgba(13,13,15,0.45)' },
+      { id: 'mint',   bg: '#00d97e', text: '#0d0d0f', sub: 'rgba(13,13,15,0.45)' },
+      { id: 'violet', bg: '#7b2cff', text: '#0d0d0f', sub: 'rgba(255,255,255,0.52)' },
+      { id: 'sky',    bg: '#009dff', text: '#0d0d0f', sub: 'rgba(13,13,15,0.48)' },
+      { id: 'coral',  bg: '#ff6b4a', text: '#0d0d0f', sub: 'rgba(13,13,15,0.45)' },
+      { id: 'teal',   bg: '#16c9c3', text: '#0d0d0f', sub: 'rgba(13,13,15,0.45)' },
+      { id: 'slate',  bg: '#7d88a8', text: '#0d0d0f', sub: 'rgba(13,13,15,0.48)' },
+      { id: 'berry',  bg: '#a80049', text: '#0d0d0f', sub: 'rgba(255,255,255,0.52)' }
+    ];
+
+    const KO_SAYINGS = [
+      "Mana flooded",
+      "Mana screwed",
+      "Bad draws",
+      "Blame the shuffler",
+      "Should've kept the 7",
+      "Should've mulliganed",
+      "One land short",
+      "Too many lands",
+      "Zero ramp all game",
+      "Target #1 for no reason",
+      "I wasn't even the threat!",
+      "It's a casual deck!",
+      "I swear it's Bracket 2",
+      "Wrong sleeve shuffle",
+      "Topdeck betrayed me",
+      "Out of gas",
+      "Board wiped at the worst time",
+      "Tapped out one turn",
+      "Should've held up removal",
+      "Didn't draw a single answer",
+      "Forgot my triggers",
+      "Missed a land drop",
+      "Countered on sight",
+      "Dog ate my wincon",
+      "Died with gas in hand",
+      "Needed literally one more turn",
+      "Politic'd into oblivion",
+      "Allergic to lands today",
+      "Purely cosmetic deck",
+      "Moral victory claimed",
+      "Just happy to be here",
+      "Snacks time now",
+      "Taking notes for edits",
+      "Cutting this card immediately",
+      "Next game is mine",
+      "Actually, I was just testing",
+      "Never punish!",
+      "Always punish!",
+      "Math is for blockers",
+      "Swung for vibes",
+      "Zero card draw",
+      "Stuck on two colors",
+      "All my lands entered tapped",
+      "Gave everyone else a turn",
+      "Threat assessment victim",
+      "I had lethal next turn!",
+      "No Sol Ring, no justice",
+      "Shuffled three times too many",
+      "Ready to shuffle up",
+      "GG, go next"
+    ];
+
+    let lifeState = loadLifeState();
+    let lifeWakeLock = null;
+    let lifeCmdViewerId = null;     // seat id currently viewing commander damage
+    let lifeDrawerSeatId = null;    // seat id whose swipe-up drawer is open
+    let lifeRolling = false;
+    let lifeRollValues = {};
+    let lifeRollWinnerId = null;
+    let lifeKoTimers = {};          // seatId -> timeout id
+    let lifeKoSayings = {};         // seatId -> current saying
+    let lifeDeltaTimers = {};       // key -> { val, tid }
+    let lifeHoldTimer = null;
+    let lifeHoldInterval = null;
+    let lifeDidHold = false;
+    let lifePendingPrompt = false;
+    let lifeWinnerAutoDismissed = false;
+
+    function loadLifeState() {
+      try {
+        const raw = localStorage.getItem(LIFE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.seats)) return parsed;
+        }
+      } catch (_) {}
+      return { active: false, phase: 'setup', playerCount: 4, startingLife: 40, myDeckId: '', seats: [] };
+    }
+    function saveLifeState() {
+      try { localStorage.setItem(LIFE_STORAGE_KEY, JSON.stringify(lifeState)); } catch (_) {}
+    }
+
+    async function requestLifeWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !lifeWakeLock) {
+          lifeWakeLock = await navigator.wakeLock.request('screen');
+          lifeWakeLock.addEventListener('release', () => { lifeWakeLock = null; });
+        }
+      } catch (_) {}
+    }
+    function releaseLifeWakeLock() {
+      try { if (lifeWakeLock) { lifeWakeLock.release(); lifeWakeLock = null; } } catch (_) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentView === 'life') requestLifeWakeLock();
+    });
+
+    function getSeatColor(colorId) {
+      return LIFE_COLORS.find(c => c.id === colorId) || LIFE_COLORS[0];
+    }
+
+    function createLifeSeats(count, startLife) {
+      const defaults = ['pink', 'lime', 'blue', 'orchid', 'gold', 'mint'];
+      const seats = [];
+      for (let i = 0; i < count; i++) {
+        seats.push({
+          id: 'p' + (i + 1),
+          name: '',
+          isMe: i === (count - 1),
+          color: defaults[i % defaults.length],
+          life: startLife,
+          poison: 0,
+          partners: false,
+          ko: false,
+          dismissedLifeZero: false,
+          dismissedPoison: false,
+          dismissedCmd: {},
+          cmd: {} // sourceSeatId -> [dmg0, dmg1]
+        });
+      }
+      return seats;
+    }
+
+    function getSeatLayout(count) {
+      // Returns array of { col, row, colSpan, rot } in a 2-column grid
+      if (count === 2) {
+        return [
+          { col: '1 / 3', row: '1 / 2', rot: 180 },
+          { col: '1 / 3', row: '2 / 3', rot: 0 }
+        ];
+      }
+      if (count === 3) {
+        return [
+          { col: '1 / 3', row: '1 / 2', rot: 180 },
+          { col: '1 / 2', row: '2 / 3', rot: 90 },
+          { col: '2 / 3', row: '2 / 3', rot: -90 }
+        ];
+      }
+      if (count === 4) {
+        return [
+          { col: '1 / 2', row: '1 / 2', rot: 90 },
+          { col: '2 / 3', row: '1 / 2', rot: -90 },
+          { col: '1 / 2', row: '2 / 3', rot: 90 },
+          { col: '2 / 3', row: '2 / 3', rot: -90 }
+        ];
+      }
+      if (count === 5) {
+        return [
+          { col: '1 / 2', row: '1 / 2', rot: 90 },
+          { col: '2 / 3', row: '1 / 2', rot: -90 },
+          { col: '1 / 2', row: '2 / 3', rot: 90 },
+          { col: '2 / 3', row: '2 / 3', rot: -90 },
+          { col: '1 / 3', row: '3 / 4', rot: 0 }
+        ];
+      }
+      return [
+        { col: '1 / 2', row: '1 / 2', rot: 90 },
+        { col: '2 / 3', row: '1 / 2', rot: -90 },
+        { col: '1 / 2', row: '2 / 3', rot: 90 },
+        { col: '2 / 3', row: '2 / 3', rot: -90 },
+        { col: '1 / 2', row: '3 / 4', rot: 90 },
+        { col: '2 / 3', row: '3 / 4', rot: -90 }
+      ];
+    }
+
+    function toSeatLocalDelta(dx, dy, rotDeg) {
+      if (rotDeg === 180) return { lx: -dx, ly: -dy };
+      if (rotDeg === 90) return { lx: dy, ly: -dx };
+      if (rotDeg === -90) return { lx: -dy, ly: dx };
+      return { lx: dx, ly: dy };
+    }
+
+    function getLifeGridRows(count) {
+      if (count <= 3) return '1fr 1fr';
+      return '1fr 1fr 1fr';
+    }
+
+    function getCenterBtnTop(count) {
+      if (count === 5) return '66.66%';
+      if (count === 6) return '66.66%';
+      return '50%';
+    }
+
+    function pickRandomKoSaying(prev = '') {
+      let s = KO_SAYINGS[Math.floor(Math.random() * KO_SAYINGS.length)];
+      if (s === prev && KO_SAYINGS.length > 1) {
+        s = KO_SAYINGS[(KO_SAYINGS.indexOf(s) + 1) % KO_SAYINGS.length];
+      }
+      return s;
+    }
+
+    function stopAllLifeKoTimers() {
+      Object.values(lifeKoTimers).forEach(tid => clearTimeout(tid));
+      lifeKoTimers = {};
+    }
+
+    function ensureLifeKoTimer(seatId) {
+      if (lifeKoTimers[seatId]) return;
+      if (!lifeKoSayings[seatId]) lifeKoSayings[seatId] = pickRandomKoSaying();
+      const schedule = () => {
+        const delay = 5000 + Math.floor(Math.random() * 3001); // 5–8 seconds
+        lifeKoTimers[seatId] = setTimeout(() => {
+          const seat = (lifeState.seats || []).find(s => s.id === seatId);
+          if (!seat || !seat.ko || currentView !== 'life') {
+            delete lifeKoTimers[seatId];
+            return;
+          }
+          lifeKoSayings[seatId] = pickRandomKoSaying(lifeKoSayings[seatId]);
+          const el = document.querySelector(`[data-ko-saying="${seatId}"]`);
+          if (el) {
+            el.textContent = lifeKoSayings[seatId];
+            el.classList.remove('life-saying-fade');
+            void el.offsetWidth;
+            el.classList.add('life-saying-fade');
+          }
+          schedule();
+        }, delay);
+      };
+      schedule();
+    }
+
+    function clearLifeKoTimer(seatId) {
+      if (lifeKoTimers[seatId]) {
+        clearTimeout(lifeKoTimers[seatId]);
+        delete lifeKoTimers[seatId];
+      }
+    }
+
+    function bumpLifeDelta(key, amount) {
+      const prev = lifeDeltaTimers[key];
+      const nextVal = (prev ? prev.val : 0) + amount;
+      if (prev && prev.tid) clearTimeout(prev.tid);
+      const tid = setTimeout(() => {
+        delete lifeDeltaTimers[key];
+        const el = document.querySelector(`[data-life-delta="${key}"]`);
+        if (el) el.textContent = '';
+      }, 1150);
+      lifeDeltaTimers[key] = { val: nextVal, tid };
+      const el = document.querySelector(`[data-life-delta="${key}"]`);
+      if (el) {
+        el.textContent = nextVal > 0 ? `+${nextVal}` : `${nextVal}`;
+        el.classList.remove('life-delta-pop');
+        void el.offsetWidth;
+        el.classList.add('life-delta-pop');
+      }
+    }
+
+    function stopLifeHold() {
+      if (lifeHoldTimer) { clearTimeout(lifeHoldTimer); lifeHoldTimer = null; }
+      if (lifeHoldInterval) { clearInterval(lifeHoldInterval); lifeHoldInterval = null; }
+    }
+
+    function startLifeGame(count, startLife) {
+      stopAllLifeKoTimers();
+      lifeCmdViewerId = null;
+      lifeDrawerSeatId = null;
+      lifeWinnerAutoDismissed = false;
+      lifeState = {
+        active: true,
+        phase: 'roll',
+        playerCount: count,
+        startingLife: startLife,
+        myDeckId: lifeState.myDeckId || (state.decks[0] ? state.decks[0].id : ''),
+        seats: createLifeSeats(count, startLife)
+      };
+      saveLifeState();
+      runLifeD20Roll();
+    }
+
+    function runLifeD20Roll() {
+      lifeState.phase = 'roll';
+      lifeCmdViewerId = null;
+      lifeDrawerSeatId = null;
+      lifeRolling = true;
+      lifeRollWinnerId = null;
+      lifeRollValues = {};
+      lifeState.seats.forEach(s => { lifeRollValues[s.id] = 1 + Math.floor(Math.random() * 20); });
+      saveLifeState();
+      renderLifeCounterView();
+
+      const startAt = Date.now();
+      const seatDurations = {};
+      lifeState.seats.forEach(s => {
+        seatDurations[s.id] = 1100 + Math.floor(Math.random() * 1100);
+      });
+      const maxDur = Math.max(...Object.values(seatDurations));
+
+      const tick = () => {
+        const elapsed = Date.now() - startAt;
+        let anyActive = false;
+        lifeState.seats.forEach(s => {
+          if (elapsed < seatDurations[s.id]) {
+            anyActive = true;
+            lifeRollValues[s.id] = 1 + Math.floor(Math.random() * 20);
+            const numEl = document.querySelector(`[data-roll-num="${s.id}"]`);
+            if (numEl) numEl.textContent = lifeRollValues[s.id];
+          }
+        });
+        if (anyActive) {
+          setTimeout(tick, 65 + Math.floor((elapsed / maxDur) * 90));
+        } else {
+          // Pick unique high roll winner (auto-break ties)
+          const vals = lifeState.seats.map(s => lifeRollValues[s.id]);
+          const maxVal = Math.max(...vals);
+          const tied = lifeState.seats.filter(s => lifeRollValues[s.id] === maxVal);
+          if (tied.length > 1) {
+            const pick = tied[Math.floor(Math.random() * tied.length)];
+            // Nudge losers down by 1 so the winner visibly has the highest number
+            tied.forEach(s => {
+              if (s.id !== pick.id) {
+                lifeRollValues[s.id] = Math.max(1, maxVal - 1 - Math.floor(Math.random() * 2));
+              }
+            });
+            lifeRollWinnerId = pick.id;
+          } else {
+            lifeRollWinnerId = tied[0].id;
+          }
+          lifeRolling = false;
+          renderLifeCounterView();
+        }
+      };
+      setTimeout(tick, 65);
+    }
+
+    function checkSeatLethal(seat, reason, thresholdKey, srcKey = '') {
+      if (seat.ko || lifePendingPrompt) return;
+      if (thresholdKey === 'life' && seat.dismissedLifeZero) return;
+      if (thresholdKey === 'poison' && seat.dismissedPoison) return;
+      if (thresholdKey === 'cmd' && seat.dismissedCmd && seat.dismissedCmd[srcKey]) return;
+
+      lifePendingPrompt = true;
+      const nm = seat.name || seat.id.toUpperCase();
+      openModal(`
+        <div class="p-5 space-y-4 text-center">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/20 text-red-400">
+            <i data-lucide="skull" class="h-6 w-6"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-white">Are you knocked out?</h3>
+            <p class="mt-1 text-xs text-[#9cb096]"><strong class="text-white">${esc(nm)}</strong> — ${esc(reason)}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="ko-confirm-no" class="tap rounded-xl border border-line bg-elev py-3 text-sm font-bold text-white">No</button>
+            <button type="button" id="ko-confirm-yes" class="tap rounded-xl bg-[#d94336] py-3 text-sm font-extrabold text-white">Yes, K.O.</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('ko-confirm-no')?.addEventListener('click', () => {
+        if (thresholdKey === 'life') seat.dismissedLifeZero = true;
+        else if (thresholdKey === 'poison') seat.dismissedPoison = true;
+        else if (thresholdKey === 'cmd') { seat.dismissedCmd = seat.dismissedCmd || {}; seat.dismissedCmd[srcKey] = true; }
+        lifePendingPrompt = false;
+        saveLifeState();
+        closeModal();
+      });
+      document.getElementById('ko-confirm-yes')?.addEventListener('click', () => {
+        seat.ko = true;
+        lifeKoSayings[seat.id] = pickRandomKoSaying();
+        lifePendingPrompt = false;
+        if (lifeCmdViewerId === seat.id) lifeCmdViewerId = null;
+        if (lifeDrawerSeatId === seat.id) lifeDrawerSeatId = null;
+        saveLifeState();
+        closeModal();
+        renderLifeCounterView();
+        checkAutoLastStanding();
+      });
+    }
+
+    function checkAutoLastStanding() {
+      if (lifeWinnerAutoDismissed || lifeState.phase !== 'play') return;
+      const alive = (lifeState.seats || []).filter(s => !s.ko);
+      if (alive.length === 1 && lifeState.seats.length >= 2) {
+        lifeWinnerAutoDismissed = true;
+        setTimeout(() => openLifeFinishModal(alive[0].id), 450);
+      }
+    }
+
+    function adjustSeatLife(seatId, delta) {
+      const seat = lifeState.seats.find(s => s.id === seatId);
+      if (!seat || seat.ko) return;
+      seat.life += delta;
+      if (seat.life > 0) seat.dismissedLifeZero = false;
+      bumpLifeDelta(`life_${seat.id}`, delta);
+      const valEl = document.querySelector(`[data-life-val="${seat.id}"]`);
+      if (valEl) valEl.textContent = seat.life;
+      saveLifeState();
+      if (seat.life <= 0) {
+        checkSeatLethal(seat, `Life reached ${seat.life}`, 'life');
+      }
+    }
+
+    function adjustSeatCmdDmg(viewerId, srcId, slotIdx, delta) {
+      const viewer = lifeState.seats.find(s => s.id === viewerId);
+      const srcSeat = lifeState.seats.find(s => s.id === srcId);
+      if (!viewer || !srcSeat || viewer.ko) return;
+      if (!viewer.cmd[srcId]) viewer.cmd[srcId] = [0, 0];
+      const cur = viewer.cmd[srcId][slotIdx] || 0;
+      const next = Math.max(0, cur + delta);
+      const actual = next - cur;
+      if (actual === 0) return;
+      viewer.cmd[srcId][slotIdx] = next;
+      viewer.life -= actual; // Auto-subtract commander damage from total life!
+      if (viewer.life > 0) viewer.dismissedLifeZero = false;
+      const srcKey = `${srcId}_${slotIdx}`;
+      if (next < 21 && viewer.dismissedCmd && viewer.dismissedCmd[srcKey]) {
+        delete viewer.dismissedCmd[srcKey];
+      }
+      saveLifeState();
+      const dmgEl = document.querySelector(`[data-cmd-val="${srcId}_${slotIdx}"]`);
+      if (dmgEl) dmgEl.textContent = next;
+      bumpLifeDelta(`cmd_${srcId}_${slotIdx}`, actual);
+      if (next >= 21) {
+        const srcName = srcSeat.name || srcSeat.id.toUpperCase();
+        checkSeatLethal(viewer, `${next} commander damage from ${srcName}`, 'cmd', srcKey);
+      } else if (viewer.life <= 0) {
+        checkSeatLethal(viewer, `Life reached ${viewer.life}`, 'life');
+      }
+    }
+
+    function adjustSeatPoison(seatId, delta) {
+      const seat = lifeState.seats.find(s => s.id === seatId);
+      if (!seat) return;
+      seat.poison = Math.max(0, (seat.poison || 0) + delta);
+      if (seat.poison < 10) seat.dismissedPoison = false;
+      saveLifeState();
+      const el = document.querySelector(`[data-poison-val="${seat.id}"]`);
+      if (el) el.textContent = seat.poison;
+      if (seat.poison >= 10) {
+        checkSeatLethal(seat, `${seat.poison} poison counters`, 'poison');
+      }
+    }
+
+    function renderLifeSetupView(root) {
+      const hasResume = lifeState.active && Array.isArray(lifeState.seats) && lifeState.seats.length >= 2;
+      const startOpts = [40, 30, 20];
+      root.innerHTML = `
+        <div class="flex h-full w-full flex-col justify-between bg-[#0f170e] p-6" style="padding-top: max(28px, env(safe-area-inset-top)); padding-bottom: max(28px, env(safe-area-inset-bottom));">
+          <div class="flex items-center justify-between">
+            <h1 class="brand-title text-3xl text-[#ff922b]">LIFE</h1>
+            <button type="button" id="life-exit-setup" class="tap rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-[#d9e0d6]">Back</button>
+          </div>
+
+          <div class="my-auto space-y-6">
+            <div class="text-center space-y-1">
+              <h2 class="text-2xl font-extrabold text-white">How many players?</h2>
+              <p class="text-xs text-[#9cb096]">Pick your pod size to spin up the seats &amp; roll a d20.</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 max-w-xs mx-auto">
+              ${[2, 3, 4, 5, 6].map(n => `
+                <button type="button" data-life-count="${n}" class="tap flex flex-col items-center justify-center rounded-2xl border border-line bg-card py-5 text-white hover:border-[#6cc04a] hover:bg-elev transition">
+                  <span class="text-3xl font-black text-[#f5b82e]">${n}</span>
+                  <span class="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9cb096]">Players</span>
+                </button>
+              `).join('')}
+              ${hasResume ? `
+                <button type="button" id="life-resume-btn" class="tap flex flex-col items-center justify-center rounded-2xl border border-[#6cc04a]/60 bg-[#6cc04a]/15 py-5 text-[#8ee368]">
+                  <i data-lucide="play" class="h-6 w-6"></i>
+                  <span class="mt-1 text-[10px] font-extrabold uppercase tracking-wider">Resume</span>
+                </button>
+              ` : `<div></div>`}
+            </div>
+
+            <div class="space-y-2 max-w-xs mx-auto">
+              <div class="text-center text-[11px] font-bold uppercase tracking-wider text-[#9cb096]">Starting Life</div>
+              <div class="grid grid-cols-3 gap-2">
+                ${startOpts.map(val => `
+                  <button type="button" data-life-start="${val}" class="tap rounded-xl border py-2.5 text-sm font-extrabold transition ${lifeState.startingLife === val ? 'border-[#6cc04a] bg-[#6cc04a]/20 text-[#8ee368]' : 'border-line bg-card text-[#d9e0d6]'}">${val}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <p class="text-center text-[11px] text-[#6e8269]">Swipe up on any seat for color, name, poison &amp; partners · Swipe left/right for commander damage</p>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('life-exit-setup')?.addEventListener('click', () => go('decks'));
+      document.getElementById('life-resume-btn')?.addEventListener('click', () => {
+        lifeState.phase = 'play';
+        saveLifeState();
+        renderLifeCounterView();
+      });
+      root.querySelectorAll('[data-life-start]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          lifeState.startingLife = Number(btn.dataset.lifeStart) || 40;
+          saveLifeState();
+          renderLifeSetupView(root);
+        });
+      });
+      root.querySelectorAll('[data-life-count]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          startLifeGame(Number(btn.dataset.lifeCount) || 4, lifeState.startingLife || 40);
+        });
+      });
+    }
+
+    function openLifeMenuModal() {
+      openModal(`
+        <div class="p-5 space-y-2.5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-base font-extrabold text-white">Game Menu</h3>
+            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+          <button type="button" id="lm-finish" class="tap flex w-full items-center gap-3 rounded-xl border border-[#f5b82e]/50 bg-[#f5b82e]/15 px-4 py-3 text-left text-sm font-extrabold text-[#f8e3a8]">
+            <i data-lucide="trophy" class="h-4 w-4 text-[#f5b82e]"></i> Finish &amp; Log Game
+          </button>
+          <button type="button" id="lm-roll" class="tap flex w-full items-center gap-3 rounded-xl border border-line bg-elev px-4 py-3 text-left text-sm font-semibold text-white">
+            <i data-lucide="dices" class="h-4 w-4 text-sky-400"></i> Re-roll d20 (First Player)
+          </button>
+          <button type="button" id="lm-reset" class="tap flex w-full items-center gap-3 rounded-xl border border-line bg-elev px-4 py-3 text-left text-sm font-semibold text-white">
+            <i data-lucide="rotate-ccw" class="h-4 w-4 text-[#6cc04a]"></i> Reset Life to ${lifeState.startingLife}
+          </button>
+          <button type="button" id="lm-players" class="tap flex w-full items-center gap-3 rounded-xl border border-line bg-elev px-4 py-3 text-left text-sm font-semibold text-white">
+            <i data-lucide="users" class="h-4 w-4 text-purple-300"></i> Change Players
+          </button>
+          <button type="button" id="lm-exit" class="tap flex w-full items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-left text-sm font-semibold text-[#9cb096]">
+            <i data-lucide="log-out" class="h-4 w-4"></i> Back to Decks
+          </button>
+        </div>
+      `);
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('lm-finish')?.addEventListener('click', () => {
+        const alive = lifeState.seats.filter(s => !s.ko);
+        openLifeFinishModal(alive.length === 1 ? alive[0].id : '');
+      });
+      document.getElementById('lm-roll')?.addEventListener('click', () => { closeModal(); runLifeD20Roll(); });
+      document.getElementById('lm-reset')?.addEventListener('click', () => {
+        stopAllLifeKoTimers();
+        lifeCmdViewerId = null;
+        lifeDrawerSeatId = null;
+        lifeWinnerAutoDismissed = false;
+        lifeState.seats.forEach(s => {
+          s.life = lifeState.startingLife;
+          s.poison = 0;
+          s.ko = false;
+          s.dismissedLifeZero = false;
+          s.dismissedPoison = false;
+          s.dismissedCmd = {};
+          s.cmd = {};
+        });
+        saveLifeState();
+        closeModal();
+        renderLifeCounterView();
+        toast('Life totals reset');
+      });
+      document.getElementById('lm-players')?.addEventListener('click', () => {
+        stopAllLifeKoTimers();
+        lifeState.phase = 'setup';
+        saveLifeState();
+        closeModal();
+        renderLifeCounterView();
+      });
+      document.getElementById('lm-exit')?.addEventListener('click', () => {
+        closeModal();
+        go('decks');
+      });
+    }
+
+    function openLifeNameModal(seat) {
+      const known = getAllOpponentNames();
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">Seat Name</h3>
+            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+          <input id="ln-input" type="text" maxlength="32" value="${esc(seat.name || '')}" placeholder="e.g. Sam" class="w-full rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-white placeholder-[#6e8269] focus:border-[#f5b82e] focus:outline-none" />
+          ${known.length ? `
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#6e8269]">Saved Opponents</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${known.slice(0, 12).map(n => `<button type="button" data-ln-pick="${esc(n)}" class="tap rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-[#d9e0d6] hover:border-[#f5b82e]">${esc(n)}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <label class="flex items-center gap-2.5 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-xs font-semibold text-white cursor-pointer">
+            <input id="ln-is-me" type="checkbox" ${seat.isMe ? 'checked' : ''} class="h-4 w-4 accent-[#6cc04a]" />
+            <span>This is my seat (tracks Win/Loss for my deck)</span>
+          </label>
+          <div id="ln-deck-wrap" class="${seat.isMe ? '' : 'hidden'} space-y-1">
+            <label class="text-[11px] font-semibold text-[#9cb096]" for="ln-deck-select">My Deck</label>
+            <select id="ln-deck-select" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-xs text-white focus:border-[#6cc04a] focus:outline-none">
+              ${(state.decks || []).map(d => `<option value="${esc(d.id)}" ${lifeState.myDeckId === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="ln-cancel" class="tap flex-1 rounded-xl border border-line bg-elev py-2.5 text-xs font-semibold text-white">Cancel</button>
+            <button type="button" id="ln-save" class="tap flex-1 rounded-xl bg-[#6cc04a] py-2.5 text-xs font-extrabold text-[#0b1209]">Save</button>
+          </div>
+        </div>
+      `);
+      const input = document.getElementById('ln-input');
+      const isMeCb = document.getElementById('ln-is-me');
+      const deckWrap = document.getElementById('ln-deck-wrap');
+      isMeCb?.addEventListener('change', () => deckWrap.classList.toggle('hidden', !isMeCb.checked));
+      document.querySelectorAll('[data-ln-pick]').forEach(b => {
+        b.addEventListener('click', () => { input.value = b.dataset.lnPick; });
+      });
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('ln-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('ln-save')?.addEventListener('click', () => {
+        seat.name = input.value.trim();
+        if (isMeCb.checked) {
+          lifeState.seats.forEach(s => { s.isMe = (s.id === seat.id); });
+          const sel = document.getElementById('ln-deck-select');
+          if (sel && sel.value) lifeState.myDeckId = sel.value;
+        } else {
+          seat.isMe = false;
+        }
+        saveLifeState();
+        closeModal();
+        renderLifeCounterView();
+      });
+    }
+
+    function openLifeFinishModal(defaultWinnerId = '') {
+      let winnerId = defaultWinnerId || (lifeState.seats[0] ? lifeState.seats[0].id : '');
+      const hasDecks = (state.decks || []).length > 0;
+      if (!lifeState.myDeckId && hasDecks) lifeState.myDeckId = state.decks[0].id;
+
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white">Confirm Winner &amp; Log Game</h3>
+              <p class="mt-0.5 text-xs text-[#9cb096]">Pick who won before closing out the game.</p>
+            </div>
+            <button type="button" id="m-close" class="tap rounded-full p-1 text-[#9cb096] hover:text-white"><i data-lucide="x" class="h-5 w-5"></i></button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#9cb096]">Winner</div>
+            <div id="lf-winner-list" class="grid grid-cols-2 gap-2">
+              ${lifeState.seats.map(s => {
+                const col = getSeatColor(s.color);
+                const label = s.name || (s.isMe ? 'Me' : s.id.toUpperCase());
+                return `
+                  <button type="button" data-lf-win="${s.id}" class="tap flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">
+                    <span class="h-3.5 w-3.5 shrink-0 rounded-full" style="background:${col.bg}"></span>
+                    <span class="truncate text-white">${esc(label)}${s.isMe ? ' (Me)' : ''}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${hasDecks ? `
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-[#9cb096]" for="lf-deck">Log To Deck</label>
+              <select id="lf-deck" class="w-full rounded-xl border border-line bg-elev px-3 py-2.5 text-xs font-semibold text-white focus:border-[#6cc04a] focus:outline-none">
+                ${state.decks.map(d => `<option value="${esc(d.id)}" ${lifeState.myDeckId === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+
+          <div class="flex gap-2">
+            <button type="button" id="lf-cancel" class="tap flex-1 rounded-xl border border-line bg-elev py-3 text-xs font-semibold text-white">Keep Playing</button>
+            <button type="button" id="lf-log" class="tap flex-1 rounded-xl bg-[#f5b82e] py-3 text-xs font-extrabold text-[#171206]">Confirm &amp; Log</button>
+          </div>
+        </div>
+      `);
+
+      const syncWinBtns = () => {
+        document.querySelectorAll('[data-lf-win]').forEach(b => {
+          const on = b.dataset.lfWin === winnerId;
+          b.className = on
+            ? 'tap flex items-center gap-2 rounded-xl border border-[#f5b82e] bg-[#f5b82e]/20 px-3 py-2.5 text-left text-xs font-extrabold'
+            : 'tap flex items-center gap-2 rounded-xl border border-line bg-elev px-3 py-2.5 text-left text-xs font-semibold opacity-80';
+        });
+      };
+      syncWinBtns();
+      document.querySelectorAll('[data-lf-win]').forEach(b => {
+        b.addEventListener('click', () => { winnerId = b.dataset.lfWin; syncWinBtns(); });
+      });
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('lf-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('lf-log')?.addEventListener('click', () => {
+        const winSeat = lifeState.seats.find(s => s.id === winnerId);
+        const mySeat = lifeState.seats.find(s => s.isMe);
+        const deckSel = document.getElementById('lf-deck');
+        const deck = deckSel ? getDeck(deckSel.value) : (state.decks[0] || null);
+        if (!deck) {
+          closeModal();
+          toast('No deck to log to yet');
+          return;
+        }
+        lifeState.myDeckId = deck.id;
+        const outcome = (winSeat && mySeat && winSeat.id === mySeat.id) ? 'W' : 'L';
+        const opps = lifeState.seats
+          .filter(s => !mySeat || s.id !== mySeat.id)
+          .map(s => (s.name || '').trim())
+          .filter(Boolean);
+        const rec = { id: uid('r'), outcome, at: Date.now() };
+        if (opps.length) rec.opponents = opps;
+        if (outcome === 'L' && winSeat && (winSeat.name || '').trim()) {
+          rec.winner = winSeat.name.trim();
+        }
+        deck.results = deck.results || [];
+        deck.results.push(rec);
+        lastLogged = { deckId: deck.id, recId: rec.id };
+        saveState();
+
+        // Mark game closed out so Life tab opens fresh next time
+        stopAllLifeKoTimers();
+        lifeState.active = false;
+        lifeState.phase = 'setup';
+        lifeCmdViewerId = null;
+        lifeDrawerSeatId = null;
+        saveLifeState();
+
+        closeModal();
+        go('detail', deck.id);
+        toast(`${outcome === 'W' ? 'Win' : 'Loss'} logged from Life Counter!`);
+      });
+    }
+
+    function renderLifeCounterView() {
+      const root = document.getElementById('view-life');
+      if (!root) return;
+      if (!lifeState.active || lifeState.phase === 'setup' || !lifeState.seats.length) {
+        stopAllLifeKoTimers();
+        renderLifeSetupView(root);
+        return;
+      }
+
+      const seats = lifeState.seats;
+      const layout = getSeatLayout(seats.length);
+      const gridRows = getLifeGridRows(seats.length);
+      const centerTop = getCenterBtnTop(seats.length);
+      const isRoll = lifeState.phase === 'roll';
+      const viewerSeat = lifeCmdViewerId ? seats.find(s => s.id === lifeCmdViewerId) : null;
+      const viewerIdx = viewerSeat ? seats.findIndex(s => s.id === viewerSeat.id) : -1;
+      const viewerRot = viewerIdx >= 0 ? layout[viewerIdx].rot : 0;
+
+      const seatsHtml = seats.map((seat, idx) => {
+        const lay = layout[idx];
+        const col = getSeatColor(seat.color);
+        const isCmdViewer = viewerSeat && viewerSeat.id === seat.id;
+        const isCmdTarget = viewerSeat && viewerSeat.id !== seat.id;
+        const isDrawerOpen = !isRoll && !viewerSeat && lifeDrawerSeatId === seat.id;
+        const displayRot = viewerSeat ? viewerRot : lay.rot;
+        const isSideRot = (displayRot === 90 || displayRot === -90);
+
+        // ROLL MODE
+        if (isRoll) {
+          const isWin = !lifeRolling && lifeRollWinnerId === seat.id;
+          const rVal = lifeRollValues[seat.id] ?? 1;
+          return `
+            <div data-seat-id="${seat.id}" class="life-seat relative overflow-hidden rounded-[26px] ${isWin ? 'life-rainbow' : 'bg-[#202124]'}" style="grid-column:${lay.col};grid-row:${lay.row};">
+              <div class="absolute inset-0 flex items-center justify-center" style="transform:rotate(${lay.rot}deg);">
+                <div class="text-center">
+                  <div data-roll-num="${seat.id}" class="font-black leading-none tabular-nums ${isWin ? 'text-black' : 'text-white'}" style="font-size:clamp(56px,17vw,86px);">${rVal}</div>
+                  ${isWin ? `<div class="mt-2 inline-block rounded-full bg-black/80 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Goes First!</div>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // COMMANDER DAMAGE: Viewer's own seat
+        if (isCmdViewer) {
+          return `
+            <div data-seat-id="${seat.id}" class="life-seat relative overflow-hidden rounded-[26px] bg-[#2a2b30]" style="grid-column:${lay.col};grid-row:${lay.row};">
+              <div class="absolute inset-0 flex items-center justify-center p-4" style="transform:rotate(${displayRot}deg);">
+                <div class="text-center space-y-2.5">
+                  <div class="font-black uppercase leading-tight text-white" style="font-size:clamp(18px,5vw,26px);">Commander Damage</div>
+                  <div class="text-[11px] font-bold uppercase tracking-wide text-[#c8ccd6]">You've received</div>
+                  <button type="button" data-cmd-return="1" class="tap rounded-full bg-[#f5b82e] px-4 py-2 text-[11px] font-extrabold uppercase tracking-wider text-[#171206] shadow-lg">Return to Game</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // COMMANDER DAMAGE: Opponent target seats (oriented to face the VIEWER!)
+        if (isCmdTarget) {
+          const vals = (viewerSeat.cmd && viewerSeat.cmd[seat.id]) ? viewerSeat.cmd[seat.id] : [0, 0];
+          const slots = seat.partners ? [0, 1] : [0];
+          return `
+            <div data-seat-id="${seat.id}" class="life-seat relative overflow-hidden rounded-[26px]" style="grid-column:${lay.col};grid-row:${lay.row};background:${col.bg};">
+              <div class="absolute inset-0 flex ${slots.length === 2 ? 'flex-col divide-y-2 divide-black/20' : 'flex-row'}" style="transform:rotate(${displayRot}deg);">
+                ${slots.map(sl => {
+                  const v = vals[sl] || 0;
+                  const lethal = v >= 21;
+                  return `
+                    <div class="relative flex flex-1 items-center justify-center">
+                      <button type="button" data-cmd-tap="${seat.id}" data-cmd-slot="${sl}" data-cmd-dir="-1" class="tap absolute inset-y-0 left-0 w-1/2 flex items-center justify-start pl-4 text-3xl font-black" style="color:rgba(255,255,255,0.55);" aria-label="Decrease commander damage">−</button>
+                      <button type="button" data-cmd-tap="${seat.id}" data-cmd-slot="${sl}" data-cmd-dir="1" class="tap absolute inset-y-0 right-0 w-1/2 flex items-center justify-end pr-4 text-3xl font-black" style="color:rgba(255,255,255,0.55);" aria-label="Increase commander damage">+</button>
+                      <div class="pointer-events-none relative text-center">
+                        <div data-cmd-val="${seat.id}_${sl}" class="font-black leading-none tabular-nums ${lethal ? 'text-yellow-200 drop-shadow-md' : 'text-white'}" style="font-size:${slots.length === 2 ? 'clamp(36px,10vw,50px)' : 'clamp(58px,17vw,84px)'};">${v}</div>
+                        <div data-life-delta="cmd_${seat.id}_${sl}" class="h-4 text-xs font-extrabold text-black/80"></div>
+                        ${seat.name || slots.length === 2 ? `<div class="text-[10px] font-extrabold uppercase tracking-wide text-black/65">${esc(seat.name || seat.id.toUpperCase())}${slots.length === 2 ? ` P${sl + 1}` : ''}</div>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        // KNOCKED OUT STATE (with cycling random saying every 5–8s)
+        if (seat.ko) {
+          ensureLifeKoTimer(seat.id);
+          const saying = lifeKoSayings[seat.id] || pickRandomKoSaying();
+          return `
+            <div data-seat-id="${seat.id}" class="life-seat relative overflow-hidden rounded-[26px] border border-red-500/40 bg-[#1a1414]" style="grid-column:${lay.col};grid-row:${lay.row};">
+              <div class="absolute inset-0 flex items-center justify-center p-4" style="transform:rotate(${lay.rot}deg);">
+                <div class="text-center space-y-2 max-w-[90%]">
+                  <i data-lucide="skull" class="mx-auto h-9 w-9 text-[#d94336]"></i>
+                  <div class="text-2xl font-black uppercase tracking-wider text-white">K.O.</div>
+                  <div data-ko-saying="${seat.id}" class="life-saying-fade text-xs font-bold text-[#f5b82e]">${esc(saying)}</div>
+                  <button type="button" data-ko-revive="${seat.id}" class="tap mt-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white/80">Revive</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Build always-visible Commander Damage dots (from every opponent seat)
+        const dmgDots = [];
+        seats.forEach(src => {
+          if (src.id === seat.id) return;
+          const sc = getSeatColor(src.color);
+          const arr = (seat.cmd && seat.cmd[src.id]) ? seat.cmd[src.id] : [0, 0];
+          const d0 = arr[0] || 0;
+          const d1 = src.partners ? (arr[1] || 0) : 0;
+          if (d0 > 0) dmgDots.push({ bg: sc.bg, val: d0 });
+          if (d1 > 0) dmgDots.push({ bg: sc.bg, val: d1 });
+        });
+
+        // SEAT OPTIONS DRAWER (swipe up!)
+        if (isDrawerOpen) {
+          return `
+            <div data-seat-id="${seat.id}" class="life-seat relative overflow-hidden rounded-[26px] bg-[#22232a] border-2" style="grid-column:${lay.col};grid-row:${lay.row};border-color:${col.bg};">
+              <div class="absolute inset-0 flex items-center justify-center p-2.5" style="transform:rotate(${lay.rot}deg);">
+                <div class="flex flex-col items-center justify-center gap-2 ${isSideRot ? 'w-[210px]' : 'w-full max-w-[260px]'}">
+                  <div class="flex items-center justify-between w-full px-1">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-white/75 truncate">${esc(seat.name || seat.id.toUpperCase())}${seat.isMe ? ' · Me' : ''}</span>
+                    <button type="button" data-drawer-close="${seat.id}" class="tap rounded-full bg-white/15 p-1 text-white" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+                  </div>
+
+                  <!-- Poison Counter -->
+                  <div class="flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-2.5 py-1">
+                    <button type="button" data-poison-adj="${seat.id}" data-poison-dir="-1" class="tap px-1.5 text-sm font-black text-white">−</button>
+                    <span class="text-[11px] font-extrabold text-emerald-300">☠ <span data-poison-val="${seat.id}">${seat.poison || 0}</span></span>
+                    <button type="button" data-poison-adj="${seat.id}" data-poison-dir="1" class="tap px-1.5 text-sm font-black text-white">+</button>
+                  </div>
+
+                  <!-- Action Icons -->
+                  <div class="grid grid-cols-3 gap-1.5 w-full">
+                    <button type="button" data-seat-name="${seat.id}" class="tap flex flex-col items-center gap-1 rounded-xl bg-white/10 py-2 text-[9px] font-bold uppercase text-white">
+                      <i data-lucide="id-card" class="h-4 w-4 text-[#f5b82e]"></i> Name
+                    </button>
+                    <button type="button" data-seat-partners="${seat.id}" class="tap flex flex-col items-center gap-1 rounded-xl py-2 text-[9px] font-bold uppercase ${seat.partners ? 'bg-[#6cc04a]/30 text-[#8ee368] ring-1 ring-[#6cc04a]' : 'bg-white/10 text-white'}">
+                      <i data-lucide="users" class="h-4 w-4"></i> Partner
+                    </button>
+                    <button type="button" data-seat-ko="${seat.id}" class="tap flex flex-col items-center gap-1 rounded-xl bg-red-500/20 py-2 text-[9px] font-bold uppercase text-red-300">
+                      <i data-lucide="skull" class="h-4 w-4"></i> Kill
+                    </button>
+                  </div>
+
+                  <!-- Color Swatches -->
+                  <div class="grid grid-cols-6 gap-1.5 w-full pt-0.5">
+                    ${LIFE_COLORS.map(sw => `
+                      <button type="button" data-seat-color="${seat.id}" data-color-id="${sw.id}" class="tap mx-auto h-5 w-5 rounded-full ${seat.color === sw.id ? 'ring-2 ring-white ring-offset-1 ring-offset-[#22232a]' : ''}" style="background:${sw.bg};" aria-label="${sw.id}"></button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // NORMAL LIFE SEAT
+        return `
+          <div data-seat-id="${seat.id}" data-seat-rot="${lay.rot}" class="life-seat relative overflow-hidden rounded-[26px]" style="grid-column:${lay.col};grid-row:${lay.row};background:${col.bg};">
+            <div class="absolute inset-0 flex items-center justify-center" style="transform:rotate(${lay.rot}deg);">
+              <!-- Left Minus / Right Plus tap zones -->
+              <button type="button" data-life-tap="${seat.id}" data-life-dir="-1" class="tap absolute inset-y-0 left-0 w-1/2 flex items-center justify-start pl-5 text-3xl font-black" style="color:${col.sub};" aria-label="Minus life">−</button>
+              <button type="button" data-life-tap="${seat.id}" data-life-dir="1" class="tap absolute inset-y-0 right-0 w-1/2 flex items-center justify-end pr-5 text-3xl font-black" style="color:${col.sub};" aria-label="Plus life">+</button>
+
+              <!-- Center Life Number -->
+              <div class="pointer-events-none flex flex-col items-center justify-center">
+                <div data-life-delta="life_${seat.id}" class="h-5 text-sm font-black text-black/80"></div>
+                <div data-life-val="${seat.id}" class="font-black leading-none tabular-nums" style="color:${col.text};font-size:clamp(60px,18vw,92px);">${seat.life}</div>
+                <div class="mt-1 flex flex-wrap items-center justify-center gap-1 max-w-[160px]">
+                  ${seat.name ? `<span class="rounded-full bg-black/15 px-2 py-0.5 text-[10px] font-extrabold text-black/80">${esc(seat.name)}</span>` : ''}
+                  ${seat.poison > 0 ? `<span class="rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300">☠ ${seat.poison}</span>` : ''}
+                  ${dmgDots.map(d => `<span class="inline-flex items-center gap-1 rounded-full bg-black/80 px-1.5 py-0.5 text-[10px] font-extrabold text-white"><span class="h-2 w-2 rounded-full" style="background:${d.bg};"></span>${d.val}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      root.innerHTML = `
+        <div class="relative h-full w-full bg-black p-1.5">
+          <div class="grid h-full w-full gap-1.5" style="grid-template-columns:1fr 1fr;grid-template-rows:${gridRows};">
+            ${seatsHtml}
+          </div>
+
+          <!-- Center Hexagon Action Button -->
+          <button type="button" id="life-center-btn" class="tap life-hex absolute left-1/2 z-20 flex h-12 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center shadow-2xl ${viewerSeat ? 'bg-[#f5b82e] text-[#171206]' : (isRoll ? 'bg-white text-black' : 'bg-[#0f170e] text-white ring-2 ring-white/80')}" style="top:${centerTop};" aria-label="Menu">
+            <i data-lucide="${viewerSeat ? 'swords' : (isRoll ? (lifeRolling ? 'dices' : 'play') : 'menu')}" class="h-5 w-5"></i>
+          </button>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+
+      // Center button handler
+      document.getElementById('life-center-btn')?.addEventListener('click', () => {
+        if (viewerSeat) {
+          lifeCmdViewerId = null;
+          renderLifeCounterView();
+        } else if (isRoll) {
+          if (!lifeRolling) {
+            lifeState.phase = 'play';
+            saveLifeState();
+            renderLifeCounterView();
+          }
+        } else {
+          openLifeMenuModal();
+        }
+      });
+
+      // Tapping any seat after d20 roll finishes starts the game
+      if (isRoll && !lifeRolling) {
+        root.querySelectorAll('[data-seat-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            lifeState.phase = 'play';
+            saveLifeState();
+            renderLifeCounterView();
+          });
+        });
+        return;
+      }
+
+      // Return from Commander Damage mode
+      root.querySelectorAll('[data-cmd-return]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          lifeCmdViewerId = null;
+          renderLifeCounterView();
+        });
+      });
+
+      // Revive KO'd player
+      root.querySelectorAll('[data-ko-revive]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          const seat = seats.find(s => s.id === b.dataset.koRevive);
+          if (!seat) return;
+          seat.ko = false;
+          if (seat.life <= 0) seat.life = 1;
+          seat.dismissedLifeZero = true;
+          clearLifeKoTimer(seat.id);
+          saveLifeState();
+          renderLifeCounterView();
+        });
+      });
+
+      // Close drawer
+      root.querySelectorAll('[data-drawer-close]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          lifeDrawerSeatId = null;
+          renderLifeCounterView();
+        });
+      });
+
+      // Drawer actions
+      root.querySelectorAll('[data-poison-adj]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          adjustSeatPoison(b.dataset.poisonAdj, Number(b.dataset.poisonDir) || 1);
+        });
+      });
+      root.querySelectorAll('[data-seat-name]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          const seat = seats.find(s => s.id === b.dataset.seatName);
+          if (seat) openLifeNameModal(seat);
+        });
+      });
+      root.querySelectorAll('[data-seat-partners]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          const seat = seats.find(s => s.id === b.dataset.seatPartners);
+          if (!seat) return;
+          seat.partners = !seat.partners;
+          saveLifeState();
+          renderLifeCounterView();
+        });
+      });
+      root.querySelectorAll('[data-seat-ko]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          const seat = seats.find(s => s.id === b.dataset.seatKo);
+          if (seat) checkSeatLethal(seat, 'Manual knock out', 'manual');
+        });
+      });
+      root.querySelectorAll('[data-seat-color]').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          const seat = seats.find(s => s.id === b.dataset.seatColor);
+          if (!seat) return;
+          seat.color = b.dataset.colorId;
+          saveLifeState();
+          renderLifeCounterView();
+        });
+      });
+
+      // Commander damage tap + hold (±1 tap / ±5 hold)
+      root.querySelectorAll('[data-cmd-tap]').forEach(btn => {
+        const targetId = btn.dataset.cmdTap;
+        const slotIdx = Number(btn.dataset.cmdSlot) || 0;
+        const dir = Number(btn.dataset.cmdDir) || 1;
+        const startHold = () => {
+          lifeDidHold = false;
+          stopLifeHold();
+          lifeHoldTimer = setTimeout(() => {
+            lifeDidHold = true;
+            adjustSeatCmdDmg(viewerSeat.id, targetId, slotIdx, dir * 5);
+            lifeHoldInterval = setInterval(() => {
+              adjustSeatCmdDmg(viewerSeat.id, targetId, slotIdx, dir * 5);
+            }, 220);
+          }, 350);
+        };
+        const endHold = () => { stopLifeHold(); };
+        btn.addEventListener('pointerdown', startHold);
+        btn.addEventListener('pointerup', endHold);
+        btn.addEventListener('pointercancel', endHold);
+        btn.addEventListener('pointerleave', endHold);
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (lifeDidHold) { lifeDidHold = false; return; }
+          adjustSeatCmdDmg(viewerSeat.id, targetId, slotIdx, dir);
+        });
+      });
+
+      // Normal life tap + hold (±1 tap / ±5 hold)
+      let lifeLastSwipeAt = 0;
+      root.querySelectorAll('[data-life-tap]').forEach(btn => {
+        const seatId = btn.dataset.lifeTap;
+        const dir = Number(btn.dataset.lifeDir) || 1;
+        const startHold = () => {
+          lifeDidHold = false;
+          stopLifeHold();
+          lifeHoldTimer = setTimeout(() => {
+            lifeDidHold = true;
+            adjustSeatLife(seatId, dir * 5);
+            lifeHoldInterval = setInterval(() => {
+              adjustSeatLife(seatId, dir * 5);
+            }, 220);
+          }, 350);
+        };
+        const endHold = () => { stopLifeHold(); };
+        btn.addEventListener('pointerdown', startHold);
+        btn.addEventListener('pointerup', endHold);
+        btn.addEventListener('pointercancel', endHold);
+        btn.addEventListener('pointerleave', endHold);
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (Date.now() - lifeLastSwipeAt < 350) return;
+          if (lifeDidHold) { lifeDidHold = false; return; }
+          adjustSeatLife(seatId, dir);
+        });
+      });
+
+      // Seat-relative swipe gestures (Up = seat drawer, Left/Right = Commander Damage)
+      if (!viewerSeat) {
+        root.querySelectorAll('[data-seat-rot]').forEach(el => {
+          const seatId = el.dataset.seatId;
+          const rotDeg = Number(el.dataset.seatRot) || 0;
+          let sx = 0, sy = 0;
+          el.addEventListener('touchstart', e => {
+            if (e.touches.length !== 1) return;
+            sx = e.touches[0].clientX;
+            sy = e.touches[0].clientY;
+          }, { passive: true });
+          el.addEventListener('touchend', e => {
+            if (!e.changedTouches.length) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            const dy = e.changedTouches[0].clientY - sy;
+            if (Math.hypot(dx, dy) < 42) return;
+            stopLifeHold();
+            const { lx, ly } = toSeatLocalDelta(dx, dy, rotDeg);
+            if (Math.abs(ly) > Math.abs(lx) * 1.15 && ly < -40) {
+              lifeLastSwipeAt = Date.now();
+              lifeDrawerSeatId = seatId;
+              renderLifeCounterView();
+            } else if (Math.abs(lx) > Math.abs(ly) * 1.15 && Math.abs(lx) > 40) {
+              lifeLastSwipeAt = Date.now();
+              lifeCmdViewerId = seatId;
+              renderLifeCounterView();
+            }
+          }, { passive: true });
+        });
+      }
+    }
+
     syncGameChangers(false);
 
     document.getElementById('btn-clear-all').addEventListener('click', () => {

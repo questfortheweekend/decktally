@@ -26,28 +26,24 @@ A mobile-first Magic: The Gathering Commander deck and win/loss tracker.
 
 ## Changelog
 
-### v14 (2026-12-29)
+### v19 (2026-12-31)
 
-* **Legendary autocomplete in Add Commander:** The **+** button inside the yellow **Commander** box now autocompletes directly from Scryfall's legal commanders (`is:commander`), including alternate printed names (like *Zangief, the Red Cyclone* / *Maarika, Brutal Gladiator*).
+* **New Life Counter tab (`Life`):** Full-screen tabletop layouts for **2–6 players** (40 / 30 / 20 starting life) with an animated **d20 first-player roll**, Wake Lock so your phone stays awake, translucent `−` / `+` buttons (tap for **±1**, hold for **±5**), and always-visible color-coded **commander damage dots** on every seat.
 
-* **Commander art refresh fix:** Changing, removing, or promoting a commander (including Universes Beyond / flavor-name reprints) now indexes `printed_name` and fetches the exact art immediately so **My Decks** updates the thumbnail right away.
+* **Seat gestures & viewer-oriented Commander Damage:** Swipe **up** on any seat to pick its color, name (autofilled from saved opponents), **Partners**, **Poison** counter, or **Kill**. Swipe **left or right** to open **Commander Damage** with every opponent's counter rotated to **face you**—each point auto-subtracts from your life total.
 
-### v13 (2026-12-29)
+* **KO confirmation & 50 silly sayings:** Reaching `0` life, `21` commander damage from one source, or `10` poison counters asks **"Are you knocked out?"** (Yes / No). KO'd seats cycle randomly through **50 ironic MTG sayings** every 5–8 seconds (with a **Revive** button). Finish & confirm the winner from the center menu to log the game straight into DeckTally.
 
-* **Remove & add Commanders:** Each row inside the yellow **Commander** box now has an **×** button to remove duplicate/mis-detected alternate-name commanders (with options to delete the duplicate or move it to The 99), plus a **+** button in the header to search any card or promote a creature from your deck straight into the Commander slot. The box stays visible even if emptied so you can always re-add a commander.
+### v18 (2026-12-31)
 
-* **Mass Land Denial (purple dot & Bracket 5):** Added a **purple dot** category tracking **83 Mass Land Denial cards** (synced via `decktrack_lists.json`), shown on deck rows, in the legend, in card previews, and in the bracket summary line (`MLD`). Under the updated December 14, 2026 Commander Bracket rules, any deck containing Mass Land Denial automatically estimates to **Bracket 5 (Unlimited)**.
+* **Vertical card-preview swiping:** Changed the card preview swipe gesture to **up/down** (swipe up for next card, swipe down for previous) while keeping the **‹ Prev / Next ›** buttons and arrow keys intact.
 
-### v12 (2026-12-27)
+### v17 (2026-12-31)
 
-* **Double-faced cards (DFCs) & flip preview:** Tap a double-faced card image (or the **Flip** button below it) in the card preview modal to flip smoothly between both faces, with preloading for instant flipping.
+* **Tappable "Games Logged" on Stats:** Tap the **Games Logged** card on the **Stats** page to open a scrollable log of every game across all decks (newest first). Tap any row to edit its **outcome** (Win/Loss/Draw), **opponents**, **Winner**, or **note**—or delete it with the trash icon—with stats updating immediately.
 
-* **No duplicate DFC commanders & fixed art thumbnails:** Decks with double-faced commanders (like *Bruce Banner // The Incredible Hulk*) now collapse into a single Commander entry and reliably load their front-face art thumbnail on **My Decks** using a Scryfall front-face fallback.
+### Earlier updates (v16 & earlier)
 
-* **Room, Adventure, Preparation & MDFC grouping fix:** Fixed type classification and Scryfall metadata lookups so **Room — Enchantment** cards appear under **Enchantments**, and multi-face/spell cards—including **Adventure** cards, **Preparation** cards (like *Joined Researchers // Secret Rendezvous*), and **MDFCs**—are grouped under their main (front) card type.
-
-### Earlier updates (v11 & earlier)
-
-* Added 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** card suggester (v6), swipeable card previews (v5), PWA install/offline sync, WUBRG/C color pips, set names, and Moxfield/ManaBox import fixes.
+* Added **Winner** crown tagging on Losses (v16), **Edit last game** & full past-game editing (v15), legendary `is:commander` autocomplete & flavor-name art refresh (v14), Commander add/remove buttons & **Mass Land Denial** purple dots / Bracket 5 rule (v13), tap-to-flip double-faced cards & Room/Adventure/Preparation/MDFC grouping fixes (v12), 238 dynamic header quips (v10–v11), **Opponents** stats & autofill game logging (v8–v9), tappable commander thumbnails (v7), EDHREC **Suggest 3** (v6), PWA install/offline sync, color pips, set names, and Moxfield/ManaBox import fixes.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
