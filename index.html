@@ -1029,11 +1029,12 @@
       }
     }
     async function resolveCardPrinting(name, setInput = '') {
-      const cleanSet = String(setInput || '').trim().toUpperCase();
+      const resolvedCode = resolveSetCode(setInput);
+      const cleanSet = resolvedCode ? resolvedCode.toUpperCase() : '';
       try {
         let url;
-        if (cleanSet) {
-          url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}&set=${encodeURIComponent(cleanSet.toLowerCase())}`;
+        if (resolvedCode) {
+          url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}&set=${encodeURIComponent(resolvedCode)}`;
         } else {
           url = `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`;
         }
@@ -1374,19 +1375,27 @@
       return true;
     }
 
-    async function fetchExactCommanderArt(name) {
+    async function fetchExactCommanderArt(name, setCode = '', cn = '') {
       const clean = String(name || '').trim();
       if (!clean) return false;
       const query = clean.includes(' // ') ? clean.split(/\s*\/\/\s*/)[0].trim() : clean;
-      try {
-        const resp = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(query)}`);
-        if (!resp.ok) return false;
-        const c = await resp.json();
-        if (storeScryfallMeta(c, clean)) {
-          saveCardMeta();
-          return true;
-        }
-      } catch (_) {}
+      const sc = resolveSetCode(setCode);
+      const num = String(cn || '').trim();
+      const urls = [];
+      if (sc && num) urls.push(`https://api.scryfall.com/cards/${encodeURIComponent(sc)}/${encodeURIComponent(num)}`);
+      if (sc) urls.push(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(query)}&set=${encodeURIComponent(sc)}`);
+      urls.push(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(query)}`);
+      for (const u of urls) {
+        try {
+          const resp = await fetch(u);
+          if (!resp.ok) continue;
+          const c = await resp.json();
+          if (storeScryfallMeta(c, clean)) {
+            saveCardMeta();
+            return true;
+          }
+        } catch (_) {}
+      }
       return false;
     }
 
@@ -1528,6 +1537,19 @@
     }
 
 
+    function resolveSetCode(setInput) {
+      const raw = String(setInput || '').trim();
+      if (!raw) return '';
+      const lower = raw.toLowerCase();
+      if (/^[a-z0-9]{2,6}$/.test(lower)) return lower;
+      for (const [code, fullName] of Object.entries(setNamesMap || {})) {
+        if (String(fullName || '').trim().toLowerCase() === lower) {
+          return code.toLowerCase();
+        }
+      }
+      return '';
+    }
+
     function extractScryfallPrice(p, c) {
       if (!p) return NaN;
       const isEtched = !!(c.etched || c.finish === 'etched');
@@ -1543,7 +1565,7 @@
 
     function scryfallMatchesCard(d, c, requireExactSet = false) {
       if (!d) return false;
-      const cSet = String(c.set || '').trim().toLowerCase();
+      const cSet = resolveSetCode(c.set);
       const cCn = String(c.cn || c.collector_number || '').trim().toLowerCase();
       const dSet = String(d.set || '').trim().toLowerCase();
       const dCn = String(d.collector_number || '').trim().toLowerCase();
@@ -1569,7 +1591,7 @@
     }
 
     async function fetchSingleCardPriceData(c) {
-      const sc = String(c.set || '').trim().toLowerCase();
+      const sc = resolveSetCode(c.set);
       const num = String(c.cn || c.collector_number || '').trim();
       const nm = String(c.name || '').trim();
       const urls = [];
@@ -1603,6 +1625,7 @@
       if (label) label.textContent = 'Checking Scryfall printings…';
 
       try {
+        await ensureSetNames(false);
         const rate = await getFxRate();
         let totalUsd = 0;
         let pricedQty = 0;
@@ -1612,7 +1635,7 @@
         for (let i = 0; i < cards.length; i += 70) {
           const chunk = cards.slice(i, i + 70);
           const identifiers = chunk.map(c => {
-            const sc = String(c.set || '').trim().toLowerCase();
+            const sc = resolveSetCode(c.set);
             const num = String(c.cn || c.collector_number || '').trim();
             if (sc && num) return { set: sc, collector_number: num };
             if (sc) return { name: String(c.name || '').trim(), set: sc };
@@ -1634,7 +1657,7 @@
 
           chunk.forEach(c => {
             const qty = Number(c.qty) || 1;
-            const cSet = String(c.set || '').trim().toLowerCase();
+            const cSet = resolveSetCode(c.set);
             // Match exact printing (set+cn or name+set) first, then name only if no set was specified
             let match = data.find(d => scryfallMatchesCard(d, c, !!cSet));
             if (!match && !cSet) {
@@ -1652,10 +1675,8 @@
 
         // Retry unmatched cards individually (respecting exact set/cn first, then general fallback)
         if (fallbackCards.length) {
-          const toRetry = fallbackCards.slice(0, 40);
-          const skipped = Math.max(0, fallbackCards.length - toRetry.length);
-          for (let j = 0; j < toRetry.length; j += 6) {
-            const batch = toRetry.slice(j, j + 6);
+          for (let j = 0; j < fallbackCards.length; j += 4) {
+            const batch = fallbackCards.slice(j, j + 4);
             const results = await Promise.all(batch.map(c => fetchSingleCardPriceData(c)));
             batch.forEach((c, idx) => {
               const qty = Number(c.qty) || 1;
@@ -1668,8 +1689,10 @@
                 missingQty += qty;
               }
             });
+            if (j + 4 < fallbackCards.length) {
+              await new Promise(r => setTimeout(r, 110));
+            }
           }
-          if (skipped > 0) missingQty += skipped;
         }
 
         if (pricedQty === 0) {
@@ -3818,7 +3841,7 @@
     async function fetchCardPreviewData(cardName, setCode = '', cn = '') {
       const cacheKey = `${String(cardName||'').trim().toLowerCase()}|${String(setCode||'').trim().toLowerCase()}|${String(cn||'').trim().toLowerCase()}`;
       if (cardCache[cacheKey]) return cardCache[cacheKey];
-      const sc = (setCode || '').trim().toLowerCase();
+      const sc = resolveSetCode(setCode);
       const num = (cn || '').trim();
       const urls = [];
       if (sc && num) {
@@ -5414,7 +5437,7 @@
       document.getElementById('about-ok')?.addEventListener('click', () => closeModal());
     }
 
-    const APP_VERSION = 'decktally-v31';
+    const APP_VERSION = 'decktally-v35';
     document.getElementById('btn-sync-gc')?.addEventListener('click', async () => {
       const btn = document.getElementById('btn-sync-gc');
       const setBtnLabel = (htmlStr, disabled = false) => {
@@ -5573,6 +5596,40 @@
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
       });
     }
+    async function migrateDeckSetCodes() {
+      try {
+        await ensureSetNames(false);
+        if (!setNamesMap || Object.keys(setNamesMap).length < 10) return;
+        let changed = 0;
+        (state.decks || []).forEach(d => {
+          (d.cards || []).forEach(c => {
+            if (!c || !c.set) return;
+            const raw = String(c.set).trim();
+            if (raw.length > 6 || raw.includes(' ')) {
+              const code = resolveSetCode(raw);
+              if (code) {
+                c.set = code.toUpperCase();
+                changed += 1;
+              }
+            }
+          });
+          (d.wishlist || []).forEach(c => {
+            if (!c || !c.set) return;
+            const raw = String(c.set).trim();
+            if (raw.length > 6 || raw.includes(' ')) {
+              const code = resolveSetCode(raw);
+              if (code) {
+                c.set = code.toUpperCase();
+                changed += 1;
+              }
+            }
+          });
+        });
+        if (changed > 0) saveState();
+      } catch (_) {}
+    }
+
+    migrateDeckSetCodes();
     loadGameChangersCache();
     loadRemoteListsCache();
     syncAllDeckCombos();
@@ -5944,6 +6001,20 @@
           </div>
         </div>
       `);
+      // Orient K.O. confirmation modal toward the player's seat
+      const _koIdx = (lifeState.seats || []).findIndex(s => s.id === seat.id);
+      const _koLay = _koIdx >= 0 ? getSeatLayout(lifeState.seats.length)[_koIdx] : null;
+      const _koRot = _koLay ? _koLay.rot : 0;
+      if (_koRot) {
+        const _mr = document.getElementById('modal-root');
+        const _mc = document.getElementById('modal-card');
+        if (_mr) { _mr.classList.remove('items-end'); _mr.classList.add('items-center'); }
+        if (_mc) {
+          _mc.style.transform = `rotate(${_koRot}deg)`;
+          _mc.style.maxWidth = (_koRot === 90 || _koRot === -90) ? 'min(360px, 82vh)' : '440px';
+          _mc.style.margin = 'auto';
+        }
+      }
       document.getElementById('ko-confirm-no')?.addEventListener('click', () => {
         if (thresholdKey === 'life') seat.dismissedLifeZero = true;
         else if (thresholdKey === 'poison') seat.dismissedPoison = true;
@@ -6029,14 +6100,49 @@
       }
     }
 
+    const LIFE_SETUP_QUIPS = [
+      "40 life disappears fast.",
+      "Politicking starts at turn zero.",
+      "One Sol Ring away from archenemy.",
+      "No takebacks on missed triggers.",
+      "Count your commander damage twice.",
+      "Keep a two-lander and a dream.",
+      "Shuffle up and blame the topdeck.",
+      "First to 21 commander damage buys snacks.",
+      "May your starting hand have lands.",
+      "Bolt the bird. Always.",
+      "Don't forget your upkeep triggers.",
+      "Who's playing the board wipe deck?",
+      "High roll wins the right to play first.",
+      "Life is a resource — spend it recklessly.",
+      "Two-turn clock? Sounds like a challenge.",
+      "Someone's definitely keeping a greedy hand.",
+      "Ready to make three temporary friends?",
+      "Remember: it's only lethal at zero.",
+      "Bad luck builds great deckbuilders.",
+      "Tap out with confidence."
+    ];
+
     function renderLifeSetupView(root) {
       const hasResume = lifeState.active && Array.isArray(lifeState.seats) && lifeState.seats.length >= 2;
       const startOpts = [40, 30, 20];
       root.innerHTML = `
         <div class="flex h-full w-full flex-col justify-between bg-[#0f170e] p-6" style="padding-top: max(28px, env(safe-area-inset-top)); padding-bottom: max(28px, env(safe-area-inset-bottom));">
-          <div class="flex items-center justify-between">
-            <h1 class="brand-title text-3xl text-[#ff922b]">LIFE</h1>
-            <button type="button" id="life-exit-setup" class="tap rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-[#d9e0d6]">Back</button>
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h1 class="brand-title inline-flex items-center text-[34px] leading-none text-[#ff922b]" aria-label="LIFE">
+                <span>L</span>
+                <svg viewBox="0 0 18 34" class="mx-[1px] h-[30px] w-[15px] shrink-0 overflow-visible" aria-hidden="true">
+                  <path d="M10.5 2 L8.2 31.8" stroke="#7c2d12" stroke-width="7.2" stroke-linecap="round" />
+                  <path d="M10.5 2 L8.2 31.8" stroke="#f5b82e" stroke-width="4.4" stroke-linecap="round" />
+                  <path d="M10.2 3.2 L8.4 30.6" stroke="#f4f3ec" stroke-width="2.4" stroke-linecap="round" />
+                  <path d="M6.8 6.5 L12.2 5.4 M5.8 28.4 L11.4 27.6" stroke="#f4f3ec" stroke-width="1.3" stroke-linecap="round" opacity="0.85" />
+                </svg>
+                <span>F</span><span>E</span>
+              </h1>
+              <p id="life-setup-quip" class="mt-1 text-xs font-medium text-[#9cb096] truncate">${esc(pickLocalRand(LIFE_SETUP_QUIPS))}</p>
+            </div>
+            <button type="button" id="life-exit-setup" class="tap shrink-0 rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-[#d9e0d6]">Back</button>
           </div>
 
           <div class="my-auto space-y-6">

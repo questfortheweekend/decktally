@@ -19,16 +19,16 @@ A mobile-first Magic: The Gathering Commander deck tracker, stats log, and table
 
 ## Changelog
 
-### v31 (2026-12-31)
-* Restarting a Life Counter game now assigns every seat a fresh random color from the 12 color options (no duplicates per pod).
+### v35 (2026-12-31)
+* Normalized `c.set` to short Scryfall codes inside `resolveCardPrinting()`, added an automatic startup migration to convert existing saved full set names into short codes (while still displaying full set names in subtitles), and updated `fetchExactCommanderArt()` to honor specified `set` and collector numbers.
 
-### v30 (2026-12-31)
-* Completed a full math and stats audit: ensured **Deck Value** always includes commanders if stored outside `deck.cards`, and ensured tagged **Winner** records on losses are always counted in **Stats → Opponents** even if omitted from the opponents array.
+### v34 (2026-12-31)
+* Fixed **Deck Value** showing large numbers of unpriced cards when imported decks store full set names (e.g., `"Commander Masters"` instead of `"cmm"`): added `resolveSetCode()` reverse-lookup using Scryfall's cached set list, removed the 40-card fallback cap, and gently throttled fallback requests to avoid rate limits.
 
-### v29 (2026-12-31)
-* Fixed **Most Losses To** in **Stats → Opponents** to rank by actual tagged **Winner** wins instead of total pod losses, and added per-opponent win counts (`won X×`) to the breakdown rows. Removed partner label pills (`P3 P1` / `P3 P2`) from Commander Damage cards and floated the delta indicator so numbers stay centered.
+### v33 (2026-12-31)
+* Styled the **`I`** in the **LIFE** setup header as a cream-and-gold scratched tally mark matching the rest of the app logos, and added rotating fun quips underneath.
 
-### Earlier updates (v28 & earlier)
-* Roomier swipe-up options drawer & rotated **Seat Name** modal, **Sync Now** cache-bypass fix, bidirectional Life Counter swipes, clean **Inter** typography & vertical **Poison** counter, radial pinwheel menu & split Partner cards, Deck Value exact-printing fixes, refresh location persistence, commander color identity Stats pie, Life Counter tab with 2–6 player layouts and K.O. sayings, vertical card swiping, editable **Games Logged** history, Winner crown tagging, `is:commander` autocomplete, Mass Land Denial / Bracket 5 support, DFC flip, **Opponents** stats, EDHREC **Suggest 3**, and PWA offline sync.
+### Earlier updates (v32 & earlier)
+* Oriented K.O. modal, random seat colors on Restart, full math & stats audit, **Most Losses To** winner-count ranking & clean Partner Commander Damage cards, roomier swipe-up options drawer & rotated **Seat Name** modal, **Sync Now** cache-bypass fix, bidirectional Life Counter swipes, clean **Inter** typography & vertical **Poison** counter, radial pinwheel menu, Deck Value exact-printing fixes, refresh location persistence, commander color identity Stats pie, Life Counter tab with 2–6 player layouts and K.O. sayings, vertical card swiping, editable **Games Logged** history, Winner crown tagging, `is:commander` autocomplete, Mass Land Denial / Bracket 5 support, DFC flip, **Opponents** stats, EDHREC **Suggest 3**, and PWA offline sync.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
