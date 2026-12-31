@@ -3131,6 +3131,9 @@
 
     function closeModal(fromPop = false) {
       const root = document.getElementById('modal-root');
+      const _mc = document.getElementById('modal-card');
+      if (_mc) { _mc.style.transform = ''; _mc.style.maxWidth = ''; _mc.style.margin = ''; }
+      if (root) { root.classList.add('items-end'); root.classList.remove('items-center'); }
       if (!modalOpen && root.classList.contains('hidden')) return;
       root.classList.add('hidden');
       root.classList.remove('flex');
@@ -5390,7 +5393,7 @@
       document.getElementById('about-ok')?.addEventListener('click', () => closeModal());
     }
 
-    const APP_VERSION = 'decktally-v27';
+    const APP_VERSION = 'decktally-v28';
     document.getElementById('btn-sync-gc')?.addEventListener('click', async () => {
       const btn = document.getElementById('btn-sync-gc');
       const setBtnLabel = (htmlStr, disabled = false) => {
@@ -6046,7 +6049,6 @@
             </div>
           </div>
 
-          <p class="text-center text-[11px] text-[#6e8269]">Swipe up on any seat for color, name, poison &amp; partners · Swipe left/right for commander damage</p>
         </div>
       `;
       if (window.lucide) lucide.createIcons();
@@ -6132,7 +6134,7 @@
       });
     }
 
-    function openLifeNameModal(seat) {
+    function openLifeNameModal(seat, rotDeg = 0) {
       const known = getAllOpponentNames();
       openModal(`
         <div class="p-5 space-y-4">
@@ -6165,7 +6167,18 @@
           </div>
         </div>
       `);
-      const input = document.getElementById('ln-input');
+      // Orient Seat Name modal toward the player who opened it
+      if (rotDeg) {
+        const _mr = document.getElementById('modal-root');
+        const _mc = document.getElementById('modal-card');
+        if (_mr) { _mr.classList.remove('items-end'); _mr.classList.add('items-center'); }
+        if (_mc) {
+          _mc.style.transform = `rotate(${rotDeg}deg)`;
+          _mc.style.maxWidth = (rotDeg === 90 || rotDeg === -90) ? 'min(360px, 82vh)' : '440px';
+          _mc.style.margin = 'auto';
+        }
+      }
+            const input = document.getElementById('ln-input');
       const isMeCb = document.getElementById('ln-is-me');
       const deckWrap = document.getElementById('ln-deck-wrap');
       isMeCb?.addEventListener('change', () => deckWrap.classList.toggle('hidden', !isMeCb.checked));
@@ -6425,44 +6438,44 @@
                 <button type="button" data-drawer-close="${seat.id}" class="life-drawer-lip tap shrink-0 w-full h-5 flex items-center justify-center" style="background:${col.bg};" aria-label="Slide seat back">
                   <span class="h-1 w-10 rounded-full bg-black/35"></span>
                 </button>
-                <div class="flex flex-1 min-h-0 items-center justify-center p-2">
-                  <div class="flex items-stretch justify-between gap-2 w-full h-full max-w-[260px] max-h-[168px]">
-                    <!-- Left main controls -->
-                    <div class="flex flex-1 min-w-0 flex-col justify-center gap-1.5">
+                <div class="flex flex-1 min-h-0 items-center justify-center p-3">
+                  <div class="flex items-stretch justify-between gap-2.5 w-full h-full">
+                    <!-- Left main controls (fills full drawer space cleanly) -->
+                    <div class="flex flex-1 min-w-0 flex-col justify-between gap-2">
                       <div class="flex items-center justify-between w-full">
-                        <span class="text-xs font-semibold tracking-wide text-white/90 truncate">${esc(seat.name || seat.id.toUpperCase())}${seat.isMe ? ' · Me' : ''}</span>
-                        <button type="button" data-drawer-close="${seat.id}" class="tap shrink-0 rounded-full bg-white/15 p-1 text-white" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+                        <span class="text-sm font-semibold tracking-wide text-white/95 truncate">${esc(seat.name || seat.id.toUpperCase())}${seat.isMe ? ' · Me' : ''}</span>
+                        <button type="button" data-drawer-close="${seat.id}" class="tap shrink-0 rounded-full bg-white/15 p-1.5 text-white" aria-label="Close"><i data-lucide="x" class="h-4 w-4"></i></button>
                       </div>
 
                       <!-- Action Icons -->
-                      <div class="grid grid-cols-3 gap-1 w-full">
-                        <button type="button" data-seat-name="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg bg-white/10 py-1.5 text-[10px] font-medium uppercase text-white">
-                          <i data-lucide="id-card" class="h-4 w-4 text-[#f5b82e]"></i> Name
+                      <div class="grid grid-cols-3 gap-2 w-full">
+                        <button type="button" data-seat-name="${seat.id}" class="tap flex flex-col items-center justify-center gap-1 rounded-xl bg-white/10 py-2.5 text-[11px] font-medium uppercase text-white">
+                          <i data-lucide="id-card" class="h-5 w-5 text-[#f5b82e]"></i> Name
                         </button>
-                        <button type="button" data-seat-partners="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium uppercase ${seat.partners ? 'bg-[#6cc04a]/30 text-[#8ee368] ring-1 ring-[#6cc04a]' : 'bg-white/10 text-white'}">
-                          <i data-lucide="users" class="h-4 w-4"></i> Partner
+                        <button type="button" data-seat-partners="${seat.id}" class="tap flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-[11px] font-medium uppercase ${seat.partners ? 'bg-[#6cc04a]/30 text-[#8ee368] ring-1 ring-[#6cc04a]' : 'bg-white/10 text-white'}">
+                          <i data-lucide="users" class="h-5 w-5"></i> Partner
                         </button>
-                        <button type="button" data-seat-ko="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg bg-red-500/20 py-1.5 text-[10px] font-medium uppercase text-red-300">
-                          <i data-lucide="skull" class="h-4 w-4"></i> Kill
+                        <button type="button" data-seat-ko="${seat.id}" class="tap flex flex-col items-center justify-center gap-1 rounded-xl bg-red-500/20 py-2.5 text-[11px] font-medium uppercase text-red-300">
+                          <i data-lucide="skull" class="h-5 w-5"></i> Kill
                         </button>
                       </div>
 
-                      <!-- Color Swatches (responsive 6x2 grid) -->
-                      <div class="grid grid-cols-6 gap-1.5 w-full justify-items-center pt-0.5">
+                      <!-- Color Swatches (generous responsive 6x2 grid) -->
+                      <div class="grid grid-cols-6 gap-2 w-full justify-items-center items-center py-0.5">
                         ${LIFE_COLORS.map(sw => `
-                          <button type="button" data-seat-color="${seat.id}" data-color-id="${sw.id}" class="tap rounded-full ${seat.color === sw.id ? 'ring-2 ring-white ring-offset-1 ring-offset-[#22232a]' : ''}" style="background:${sw.bg};width:clamp(16px,4.8vw,22px);height:clamp(16px,4.8vw,22px);" aria-label="${sw.id}"></button>
+                          <button type="button" data-seat-color="${seat.id}" data-color-id="${sw.id}" class="tap rounded-full ${seat.color === sw.id ? 'ring-2 ring-white ring-offset-2 ring-offset-[#22232a]' : ''}" style="background:${sw.bg};width:clamp(22px,6.4vw,30px);height:clamp(22px,6.4vw,30px);" aria-label="${sw.id}"></button>
                         `).join('')}
                       </div>
                     </div>
 
                     <!-- Right Vertical Poison Counter (+ on top, count middle, - bottom) -->
-                    <div class="flex shrink-0 flex-col items-center justify-between rounded-full border border-white/25 bg-black/45 px-1.5 py-1 w-10">
-                      <button type="button" data-poison-adj="${seat.id}" data-poison-dir="1" class="tap flex h-7 w-7 items-center justify-center text-lg font-medium text-white" aria-label="Add poison">+</button>
+                    <div class="flex shrink-0 flex-col items-center justify-between rounded-full border border-white/25 bg-black/45 px-1.5 py-2 w-12">
+                      <button type="button" data-poison-adj="${seat.id}" data-poison-dir="1" class="tap flex h-9 w-9 items-center justify-center text-2xl font-normal text-white" aria-label="Add poison">+</button>
                       <div class="flex flex-col items-center leading-none text-emerald-300">
-                        <span class="text-[11px]">☠</span>
-                        <span data-poison-val="${seat.id}" class="text-sm font-semibold tabular-nums mt-0.5">${seat.poison || 0}</span>
+                        <span class="text-sm">☠</span>
+                        <span data-poison-val="${seat.id}" class="text-base font-semibold tabular-nums mt-0.5">${seat.poison || 0}</span>
                       </div>
-                      <button type="button" data-poison-adj="${seat.id}" data-poison-dir="-1" class="tap flex h-7 w-7 items-center justify-center text-lg font-medium text-white" aria-label="Remove poison">−</button>
+                      <button type="button" data-poison-adj="${seat.id}" data-poison-dir="-1" class="tap flex h-9 w-9 items-center justify-center text-2xl font-normal text-white" aria-label="Remove poison">−</button>
                     </div>
                   </div>
                 </div>
@@ -6641,7 +6654,11 @@
         b.addEventListener('click', e => {
           e.stopPropagation();
           const seat = seats.find(s => s.id === b.dataset.seatName);
-          if (seat) openLifeNameModal(seat);
+          if (seat) {
+            const seatIdx = seats.findIndex(s => s.id === seat.id);
+            const rotDeg = seatIdx >= 0 ? (layout[seatIdx]?.rot || 0) : 0;
+            openLifeNameModal(seat, rotDeg);
+          }
         });
       });
       root.querySelectorAll('[data-seat-partners]').forEach(b => {

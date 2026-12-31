@@ -19,16 +19,16 @@ A mobile-first Magic: The Gathering Commander deck tracker, stats log, and table
 
 ## Changelog
 
+### v28 (2026-12-31)
+* Expanded the swipe-up seat options drawer to use the full available seat space with larger buttons, color swatches, and a taller vertical **Poison** counter. Removed the footer hint text from the Life Counter setup screen, and rotated the **Seat Name** modal to face the player who opened it.
+
 ### v27 (2026-12-31)
-* Fixed **Sync Now** bypassing stale HTTP caches when checking for app updates: fetches `sw.js` with `no-store`, clears old caches automatically when a newer version is found, and shows clear status feedback. Updated `sw.js` to register with `updateViaCache: 'none'`.
+* Fixed **Sync Now** bypassing stale HTTP caches when checking for app updates, clearing old caches automatically when a newer version is found, and showing clear status feedback. Updated `sw.js` to register with `updateViaCache: 'none'`.
 
 ### v26 (2026-12-31)
 * Added bidirectional Life Counter swipes: swipe down to close seat options and swipe left/right to exit Commander Damage mode.
 
-### v25 (2026-12-31)
-* Switched the Life Counter to clean **Inter** medium typography with larger seat-filling numbers, moved the **Poison** counter vertically to the right side of the drawer, and fixed the **High Roll** and **Log Win** radial menu buttons.
-
-### Earlier updates (v24 & earlier)
-* Radial pinwheel menu & split Partner cards, Deck Value exact-printing fixes, refresh location persistence, commander color identity Stats pie, Life Counter tab with 2–6 player layouts and K.O. sayings, vertical card swiping, editable **Games Logged** history, Winner crown tagging, `is:commander` autocomplete, Mass Land Denial / Bracket 5 support, DFC flip, **Opponents** stats, EDHREC **Suggest 3**, and PWA offline sync.
+### Earlier updates (v25 & earlier)
+* Clean **Inter** Life Counter typography & vertical **Poison** counter, radial pinwheel menu & split Partner cards, Deck Value exact-printing fixes, refresh location persistence, commander color identity Stats pie, Life Counter tab with 2–6 player layouts and K.O. sayings, vertical card swiping, editable **Games Logged** history, Winner crown tagging, `is:commander` autocomplete, Mass Land Denial / Bracket 5 support, DFC flip, **Opponents** stats, EDHREC **Suggest 3**, and PWA offline sync.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).
