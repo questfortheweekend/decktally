@@ -19,16 +19,16 @@ A mobile-first Magic: The Gathering Commander deck tracker, stats log, and table
 
 ## Changelog
 
+### v27 (2026-12-31)
+* Fixed **Sync Now** bypassing stale HTTP caches when checking for app updates: fetches `sw.js` with `no-store`, clears old caches automatically when a newer version is found, and shows clear status feedback. Updated `sw.js` to register with `updateViaCache: 'none'`.
+
 ### v26 (2026-12-31)
 * Added bidirectional Life Counter swipes: swipe down to close seat options and swipe left/right to exit Commander Damage mode.
 
 ### v25 (2026-12-31)
 * Switched the Life Counter to clean **Inter** medium typography with larger seat-filling numbers, moved the **Poison** counter vertically to the right side of the drawer, and fixed the **High Roll** and **Log Win** radial menu buttons.
 
-### v24 (2026-12-31)
-* Added the spring-animated radial pinwheel center menu, split **Partner** Commander Damage sub-cards, colored drawer grab-bar lip, smoother transitions, and a shifting pastel High Roll highlight.
-
-### Earlier updates (v23 & earlier)
-* Deck Value exact-printing fixes, refresh location persistence, commander color identity Stats pie, Life Counter tab with 2–6 player layouts and K.O. sayings, vertical card swiping, editable **Games Logged** history, Winner crown tagging, `is:commander` autocomplete, Mass Land Denial / Bracket 5 support, DFC flip, **Opponents** stats, EDHREC **Suggest 3**, and PWA offline sync.
+### Earlier updates (v24 & earlier)
+* Radial pinwheel menu & split Partner cards, Deck Value exact-printing fixes, refresh location persistence, commander color identity Stats pie, Life Counter tab with 2–6 player layouts and K.O. sayings, vertical card swiping, editable **Games Logged** history, Winner crown tagging, `is:commander` autocomplete, Mass Land Denial / Bracket 5 support, DFC flip, **Opponents** stats, EDHREC **Suggest 3**, and PWA offline sync.
 
 Built by [Quest for the Weekend](https://www.youtube.com/channel/UCGQhdjnC0RokPb64Sb2d5eA?sub_confirmation=1).

@@ -5390,21 +5390,73 @@
       document.getElementById('about-ok')?.addEventListener('click', () => closeModal());
     }
 
+    const APP_VERSION = 'decktally-v27';
     document.getElementById('btn-sync-gc')?.addEventListener('click', async () => {
-      ensureSetNames(true);
-      await syncGameChangers(true);
-      if ('serviceWorker' in navigator) {
+      const btn = document.getElementById('btn-sync-gc');
+      const setBtnLabel = (htmlStr, disabled = false) => {
+        if (!btn) return;
+        btn.disabled = disabled;
+        btn.innerHTML = htmlStr;
+        if (window.lucide) lucide.createIcons();
+      };
+      setBtnLabel('Syncing…', true);
+
+      // 1. Refresh Scryfall data & local lists in parallel without letting failures block app updates
+      let listsSynced = false;
+      try {
+        await Promise.allSettled([
+          ensureSetNames(true),
+          syncGameChangers(true),
+          (typeof syncRemoteLists === 'function' ? syncRemoteLists(true) : Promise.resolve())
+        ]);
+        listsSynced = true;
+      } catch {}
+
+      // 2. Check GitHub Pages directly (no HTTP cache!) for a newer sw.js version
+      let updateFound = false;
+      if (location.protocol === 'https:' || location.hostname === 'localhost') {
         try {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            await reg.update();
-            if (reg.installing || reg.waiting) {
-              toast('App update found — refreshing…');
-              setTimeout(() => location.reload(), 900);
+          const swResp = await fetch(`./sw.js?t=${Date.now()}`, { cache: 'no-store' });
+          if (swResp.ok) {
+            const swText = await swResp.text();
+            const m = swText.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+            if (m && m[1] && m[1] !== APP_VERSION) {
+              updateFound = true;
             }
           }
-        } catch (_) {}
+        } catch {}
+
+        // 3. Also trigger Service Worker registration update
+        if ('serviceWorker' in navigator) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              await reg.update();
+              if (reg.installing || reg.waiting) {
+                updateFound = true;
+                if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              }
+            }
+          } catch {}
+        }
       }
+
+      if (updateFound) {
+        toast('App update found — refreshing…');
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+        } catch {}
+        setTimeout(() => {
+          window.location.replace(window.location.pathname + '?v=' + Date.now());
+        }, 500);
+        return;
+      }
+
+      setBtnLabel('<i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> Sync Now', false);
+      toast(listsSynced ? `Synced! Up to date (${APP_VERSION})` : 'Could not reach server — try again');
     });
     document.getElementById('btn-about')?.addEventListener('click', () => openAboutModal());
 
@@ -5494,7 +5546,7 @@
     updateInstallButtonUI();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
       });
     }
     loadGameChangersCache();

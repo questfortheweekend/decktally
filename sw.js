@@ -1,4 +1,4 @@
-const CACHE_NAME = 'decktally-v26';
+const CACHE_NAME = 'decktally-v27';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,12 @@ const CDN_HOSTS = [
   'fonts.googleapis.com',
   'fonts.gstatic.com'
 ];
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -37,10 +43,10 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // App shell & local JSON: network-first, fallback to cache offline
+  // App shell & local JSON: network-first (bypass HTTP cache), fallback to cache offline
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then(res => {
           if (res && res.status === 200) {
             const copy = res.clone();
