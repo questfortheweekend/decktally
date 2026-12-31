@@ -5414,7 +5414,7 @@
       document.getElementById('about-ok')?.addEventListener('click', () => closeModal());
     }
 
-    const APP_VERSION = 'decktally-v30';
+    const APP_VERSION = 'decktally-v31';
     document.getElementById('btn-sync-gc')?.addEventListener('click', async () => {
       const btn = document.getElementById('btn-sync-gc');
       const setBtnLabel = (htmlStr, disabled = false) => {
@@ -6324,6 +6324,17 @@
       });
     }
 
+    function randomizeLifeSeatColors() {
+      const pool = LIFE_COLORS.map(c => c.id);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      lifeState.seats.forEach((s, idx) => {
+        s.color = pool[idx % pool.length];
+      });
+    }
+
     function renderLifeCounterView() {
       const root = document.getElementById('view-life');
       if (!root) return;
@@ -6590,6 +6601,7 @@
       document.getElementById('lr-restart')?.addEventListener('click', () => {
         lifeRadialOpen = false;
         stopAllLifeKoTimers();
+        randomizeLifeSeatColors();
         lifeState.seats.forEach(s => {
           s.life = lifeState.startingLife || 40;
           s.poison = 0;
