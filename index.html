@@ -137,9 +137,9 @@
       clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
     }
     .life-font {
-      font-family: 'Luckiest Guy', 'Inter', sans-serif;
-      letter-spacing: 0.04em;
-      font-weight: 400;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      letter-spacing: -0.03em;
+      font-weight: 500;
     }
     .life-seat {
       container-type: size;
@@ -6268,14 +6268,14 @@
         // Responsive font helpers based on seat orientation (side-rotated seats swap cqw/cqh!)
         const rotClass = isSideRot ? 'life-seat-rot is-side' : 'life-seat-rot';
         const bigNumStyle = isSideRot
-          ? 'clamp(74px, min(50cqw, 33cqh), 148px)'
-          : 'clamp(74px, min(50cqh, 33cqw), 148px)';
+          ? 'clamp(96px, min(58cqw, 40cqh), 185px)'
+          : 'clamp(96px, min(58cqh, 40cqw), 185px)';
         const cmdPartnerNumStyle = isSideRot
-          ? 'clamp(42px, min(32cqw, 19cqh), 78px)'
-          : 'clamp(42px, min(32cqh, 19cqw), 78px)';
+          ? 'clamp(58px, min(38cqw, 24cqh), 108px)'
+          : 'clamp(58px, min(38cqh, 24cqw), 108px)';
         const rollNumStyle = isSideRot
-          ? 'clamp(72px, min(48cqw, 32cqh), 140px)'
-          : 'clamp(72px, min(48cqh, 32cqw), 140px)';
+          ? 'clamp(92px, min(55cqw, 38cqh), 175px)'
+          : 'clamp(92px, min(55cqh, 38cqw), 175px)';
 
         // ROLL MODE
         if (isRoll) {
@@ -6296,7 +6296,7 @@
         // COMMANDER DAMAGE: Viewer's own seat
         if (isCmdViewer) {
           return `
-            <div data-seat-id="${seat.id}" class="life-seat relative overflow-hidden rounded-[24px] bg-[#2a2b30]" style="grid-column:${lay.col};grid-row:${lay.row};">
+            <div data-seat-id="${seat.id}" data-seat-rot="${displayRot}" data-seat-mode="cmd-viewer" class="life-seat relative overflow-hidden rounded-[24px] bg-[#2a2b30]" style="grid-column:${lay.col};grid-row:${lay.row};">
               <div class="${rotClass} flex items-center justify-center p-3" style="--rot:${displayRot}deg;">
                 <div class="text-center space-y-2 max-w-full">
                   <div class="life-font uppercase leading-tight text-white" style="font-size:clamp(22px,6vw,34px);">Commander Damage</div>
@@ -6313,15 +6313,15 @@
           const vals = (viewerSeat.cmd && viewerSeat.cmd[seat.id]) ? viewerSeat.cmd[seat.id] : [0, 0];
           const slots = seat.partners ? [0, 1] : [0];
           return `
-            <div data-seat-id="${seat.id}" class="life-seat life-card-in relative overflow-hidden ${slots.length === 2 ? 'bg-black' : 'rounded-[24px]'}" style="grid-column:${lay.col};grid-row:${lay.row};${slots.length === 2 ? '' : `background:${col.bg};`}">
+            <div data-seat-id="${seat.id}" data-seat-rot="${displayRot}" data-seat-mode="cmd-target" class="life-seat life-card-in relative overflow-hidden ${slots.length === 2 ? 'bg-black' : 'rounded-[24px]'}" style="grid-column:${lay.col};grid-row:${lay.row};${slots.length === 2 ? '' : `background:${col.bg};`}">
               <div class="${rotClass} flex flex-row ${slots.length === 2 ? 'gap-[5px]' : ''}" style="--rot:${displayRot}deg;">
                 ${slots.map(sl => {
                   const v = vals[sl] || 0;
                   const lethal = v >= 21;
                   return `
                     <div class="relative flex flex-1 min-w-0 min-h-0 items-center justify-center overflow-hidden ${slots.length === 2 ? 'rounded-[22px]' : ''}" style="background:${col.bg};filter:brightness(0.88);">
-                      <button type="button" data-cmd-tap="${seat.id}" data-cmd-slot="${sl}" data-cmd-dir="-1" class="tap absolute inset-y-0 left-0 w-1/2 flex items-center justify-start ${slots.length === 2 ? 'pl-2.5 text-2xl' : 'pl-4 text-4xl'} font-black" style="color:rgba(255,255,255,0.68);" aria-label="Decrease commander damage">−</button>
-                      <button type="button" data-cmd-tap="${seat.id}" data-cmd-slot="${sl}" data-cmd-dir="1" class="tap absolute inset-y-0 right-0 w-1/2 flex items-center justify-end ${slots.length === 2 ? 'pr-2.5 text-2xl' : 'pr-4 text-4xl'} font-black" style="color:rgba(255,255,255,0.68);" aria-label="Increase commander damage">+</button>
+                      <button type="button" data-cmd-tap="${seat.id}" data-cmd-slot="${sl}" data-cmd-dir="-1" class="tap absolute inset-y-0 left-0 w-1/2 flex items-center justify-start ${slots.length === 2 ? 'pl-2 text-3xl' : 'pl-4 text-5xl'} font-normal" style="color:rgba(255,255,255,0.68);" aria-label="Decrease commander damage">−</button>
+                      <button type="button" data-cmd-tap="${seat.id}" data-cmd-slot="${sl}" data-cmd-dir="1" class="tap absolute inset-y-0 right-0 w-1/2 flex items-center justify-end ${slots.length === 2 ? 'pr-2 text-3xl' : 'pr-4 text-5xl'} font-normal" style="color:rgba(255,255,255,0.68);" aria-label="Increase commander damage">+</button>
                       <div class="pointer-events-none relative text-center px-1">
                         <div data-cmd-val="${seat.id}_${sl}" class="life-font leading-none tabular-nums ${lethal ? 'text-yellow-200 drop-shadow-md' : 'text-white'}" style="font-size:${slots.length === 2 ? cmdPartnerNumStyle : bigNumStyle};">${v}</div>
                         <div data-life-delta="cmd_${seat.id}_${sl}" class="h-4 text-xs font-extrabold text-black/85"></div>
@@ -6345,7 +6345,7 @@
                 <div class="text-center space-y-1.5 max-w-[92%]">
                   <i data-lucide="skull" class="mx-auto h-9 w-9 text-[#d94336]"></i>
                   <div class="life-font text-3xl uppercase tracking-wider text-white">K.O.</div>
-                  <div data-ko-saying="${seat.id}" class="life-saying-fade text-xs font-bold leading-snug text-[#f5b82e]">${esc(saying)}</div>
+                  <div data-ko-saying="${seat.id}" class="life-saying-fade text-sm font-medium leading-snug text-[#f5b82e]">${esc(saying)}</div>
                   <button type="button" data-ko-revive="${seat.id}" class="tap mt-1 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/85">Revive</button>
                 </div>
               </div>
@@ -6368,45 +6368,51 @@
         // SEAT OPTIONS DRAWER (swipe up!) — scaled inside exact rotated seat box so nothing clips!
         if (isDrawerOpen) {
           return `
-            <div data-seat-id="${seat.id}" class="life-seat life-card-in relative overflow-hidden rounded-[24px] bg-[#22232a]" style="grid-column:${lay.col};grid-row:${lay.row};">
+            <div data-seat-id="${seat.id}" data-seat-rot="${lay.rot}" data-seat-mode="drawer" class="life-seat life-card-in relative overflow-hidden rounded-[24px] bg-[#22232a]" style="grid-column:${lay.col};grid-row:${lay.row};">
               <div class="${rotClass} flex flex-col overflow-hidden" style="--rot:${lay.rot}deg;">
                 <button type="button" data-drawer-close="${seat.id}" class="life-drawer-lip tap shrink-0 w-full h-5 flex items-center justify-center" style="background:${col.bg};" aria-label="Slide seat back">
                   <span class="h-1 w-10 rounded-full bg-black/35"></span>
                 </button>
-                <div class="flex flex-1 min-h-0 items-center justify-center p-1.5">
-                <div class="flex flex-col items-center justify-center gap-1 w-full h-full max-w-[235px] max-h-[168px] px-1 overflow-hidden">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="life-font text-xs tracking-wider text-white/90 truncate">${esc(seat.name || seat.id.toUpperCase())}${seat.isMe ? ' · Me' : ''}</span>
-                    <button type="button" data-drawer-close="${seat.id}" class="tap shrink-0 rounded-full bg-white/15 p-1 text-white" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
-                  </div>
+                <div class="flex flex-1 min-h-0 items-center justify-center p-2">
+                  <div class="flex items-stretch justify-between gap-2 w-full h-full max-w-[260px] max-h-[168px]">
+                    <!-- Left main controls -->
+                    <div class="flex flex-1 min-w-0 flex-col justify-center gap-1.5">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-semibold tracking-wide text-white/90 truncate">${esc(seat.name || seat.id.toUpperCase())}${seat.isMe ? ' · Me' : ''}</span>
+                        <button type="button" data-drawer-close="${seat.id}" class="tap shrink-0 rounded-full bg-white/15 p-1 text-white" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+                      </div>
 
-                  <!-- Poison Counter -->
-                  <div class="flex items-center gap-2 rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5">
-                    <button type="button" data-poison-adj="${seat.id}" data-poison-dir="-1" class="tap px-1 text-sm font-black text-white">−</button>
-                    <span class="text-[11px] font-extrabold text-emerald-300">☠ <span data-poison-val="${seat.id}">${seat.poison || 0}</span></span>
-                    <button type="button" data-poison-adj="${seat.id}" data-poison-dir="1" class="tap px-1 text-sm font-black text-white">+</button>
-                  </div>
+                      <!-- Action Icons -->
+                      <div class="grid grid-cols-3 gap-1 w-full">
+                        <button type="button" data-seat-name="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg bg-white/10 py-1.5 text-[10px] font-medium uppercase text-white">
+                          <i data-lucide="id-card" class="h-4 w-4 text-[#f5b82e]"></i> Name
+                        </button>
+                        <button type="button" data-seat-partners="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium uppercase ${seat.partners ? 'bg-[#6cc04a]/30 text-[#8ee368] ring-1 ring-[#6cc04a]' : 'bg-white/10 text-white'}">
+                          <i data-lucide="users" class="h-4 w-4"></i> Partner
+                        </button>
+                        <button type="button" data-seat-ko="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg bg-red-500/20 py-1.5 text-[10px] font-medium uppercase text-red-300">
+                          <i data-lucide="skull" class="h-4 w-4"></i> Kill
+                        </button>
+                      </div>
 
-                  <!-- Action Icons -->
-                  <div class="grid grid-cols-3 gap-1 w-full">
-                    <button type="button" data-seat-name="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg bg-white/10 py-1.5 text-[9px] font-extrabold uppercase text-white">
-                      <i data-lucide="id-card" class="h-3.5 w-3.5 text-[#f5b82e]"></i> Name
-                    </button>
-                    <button type="button" data-seat-partners="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[9px] font-extrabold uppercase ${seat.partners ? 'bg-[#6cc04a]/30 text-[#8ee368] ring-1 ring-[#6cc04a]' : 'bg-white/10 text-white'}">
-                      <i data-lucide="users" class="h-3.5 w-3.5"></i> Partner
-                    </button>
-                    <button type="button" data-seat-ko="${seat.id}" class="tap flex flex-col items-center gap-0.5 rounded-lg bg-red-500/20 py-1.5 text-[9px] font-extrabold uppercase text-red-300">
-                      <i data-lucide="skull" class="h-3.5 w-3.5"></i> Kill
-                    </button>
-                  </div>
+                      <!-- Color Swatches (responsive 6x2 grid) -->
+                      <div class="grid grid-cols-6 gap-1.5 w-full justify-items-center pt-0.5">
+                        ${LIFE_COLORS.map(sw => `
+                          <button type="button" data-seat-color="${seat.id}" data-color-id="${sw.id}" class="tap rounded-full ${seat.color === sw.id ? 'ring-2 ring-white ring-offset-1 ring-offset-[#22232a]' : ''}" style="background:${sw.bg};width:clamp(16px,4.8vw,22px);height:clamp(16px,4.8vw,22px);" aria-label="${sw.id}"></button>
+                        `).join('')}
+                      </div>
+                    </div>
 
-                  <!-- Color Swatches (responsive 6x2 grid with comfortable edge margins) -->
-                  <div class="grid grid-cols-6 gap-1 w-full justify-items-center pt-0.5">
-                    ${LIFE_COLORS.map(sw => `
-                      <button type="button" data-seat-color="${seat.id}" data-color-id="${sw.id}" class="tap rounded-full ${seat.color === sw.id ? 'ring-2 ring-white ring-offset-1 ring-offset-[#22232a]' : ''}" style="background:${sw.bg};width:clamp(16px,5.2vw,22px);height:clamp(16px,5.2vw,22px);" aria-label="${sw.id}"></button>
-                    `).join('')}
+                    <!-- Right Vertical Poison Counter (+ on top, count middle, - bottom) -->
+                    <div class="flex shrink-0 flex-col items-center justify-between rounded-full border border-white/25 bg-black/45 px-1.5 py-1 w-10">
+                      <button type="button" data-poison-adj="${seat.id}" data-poison-dir="1" class="tap flex h-7 w-7 items-center justify-center text-lg font-medium text-white" aria-label="Add poison">+</button>
+                      <div class="flex flex-col items-center leading-none text-emerald-300">
+                        <span class="text-[11px]">☠</span>
+                        <span data-poison-val="${seat.id}" class="text-sm font-semibold tabular-nums mt-0.5">${seat.poison || 0}</span>
+                      </div>
+                      <button type="button" data-poison-adj="${seat.id}" data-poison-dir="-1" class="tap flex h-7 w-7 items-center justify-center text-lg font-medium text-white" aria-label="Remove poison">−</button>
+                    </div>
                   </div>
-                </div>
                 </div>
               </div>
             </div>
@@ -6418,17 +6424,17 @@
           <div data-seat-id="${seat.id}" data-seat-rot="${lay.rot}" class="life-seat relative overflow-hidden rounded-[24px]" style="grid-column:${lay.col};grid-row:${lay.row};background:${col.bg};">
             <div class="${rotClass} flex items-center justify-center" style="--rot:${lay.rot}deg;">
               <!-- Left Minus / Right Plus tap zones -->
-              <button type="button" data-life-tap="${seat.id}" data-life-dir="-1" class="tap absolute inset-y-0 left-0 w-1/2 flex items-center justify-start pl-4 text-4xl font-black" style="color:${col.sub};" aria-label="Minus life">−</button>
-              <button type="button" data-life-tap="${seat.id}" data-life-dir="1" class="tap absolute inset-y-0 right-0 w-1/2 flex items-center justify-end pr-4 text-4xl font-black" style="color:${col.sub};" aria-label="Plus life">+</button>
+              <button type="button" data-life-tap="${seat.id}" data-life-dir="-1" class="tap absolute inset-y-0 left-0 w-1/2 flex items-center justify-start pl-4 text-5xl font-normal" style="color:${col.sub};" aria-label="Minus life">−</button>
+              <button type="button" data-life-tap="${seat.id}" data-life-dir="1" class="tap absolute inset-y-0 right-0 w-1/2 flex items-center justify-end pr-4 text-5xl font-normal" style="color:${col.sub};" aria-label="Plus life">+</button>
 
               <!-- Center Life Number -->
               <div class="pointer-events-none flex flex-col items-center justify-center px-2">
                 <div data-life-delta="life_${seat.id}" class="h-5 text-sm font-black text-black/85"></div>
                 <div data-life-val="${seat.id}" class="life-font leading-none tabular-nums" style="color:${col.text};font-size:${bigNumStyle};">${seat.life}</div>
                 <div class="mt-1 flex flex-wrap items-center justify-center gap-1 max-w-[90%]">
-                  ${seat.name ? `<span class="life-font rounded-full bg-black/15 px-2.5 py-0.5 text-[11px] tracking-wide text-black/85">${esc(seat.name)}</span>` : ''}
-                  ${seat.poison > 0 ? `<span class="rounded-full bg-black/80 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300">☠ ${seat.poison}</span>` : ''}
-                  ${dmgDots.map(d => `<span class="inline-flex items-center gap-1 rounded-full bg-black/85 px-1.5 py-0.5 text-[11px] font-extrabold text-white"><span class="h-2.5 w-2.5 rounded-full" style="background:${d.bg};"></span>${d.val}</span>`).join('')}
+                  ${seat.name ? `<span class="rounded-full bg-black/15 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-black/85">${esc(seat.name)}</span>` : ''}
+                  ${seat.poison > 0 ? `<span class="rounded-full bg-black/80 px-2 py-0.5 text-xs font-semibold text-emerald-300">☠ ${seat.poison}</span>` : ''}
+                  ${dmgDots.map(d => `<span class="inline-flex items-center gap-1 rounded-full bg-black/85 px-2 py-0.5 text-xs font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full" style="background:${d.bg};"></span>${d.val}</span>`).join('')}
                 </div>
               </div>
             </div>
@@ -6490,11 +6496,11 @@
       document.getElementById('lr-finish')?.addEventListener('click', () => {
         lifeRadialOpen = false;
         renderLifeCounterView();
-        openLifeFinishGameModal();
+        openLifeFinishModal();
       });
       document.getElementById('lr-roll')?.addEventListener('click', () => {
         lifeRadialOpen = false;
-        startLifeRoll();
+        runLifeD20Roll();
       });
       document.getElementById('lr-restart')?.addEventListener('click', () => {
         lifeRadialOpen = false;
@@ -6672,35 +6678,56 @@
       });
 
       // Seat-relative swipe gestures (Up = seat drawer, Left/Right = Commander Damage)
-      if (!viewerSeat) {
-        root.querySelectorAll('[data-seat-rot]').forEach(el => {
-          const seatId = el.dataset.seatId;
-          const rotDeg = Number(el.dataset.seatRot) || 0;
-          let sx = 0, sy = 0;
-          el.addEventListener('touchstart', e => {
-            if (e.touches.length !== 1) return;
-            sx = e.touches[0].clientX;
-            sy = e.touches[0].clientY;
-          }, { passive: true });
-          el.addEventListener('touchend', e => {
-            if (!e.changedTouches.length) return;
-            const dx = e.changedTouches[0].clientX - sx;
-            const dy = e.changedTouches[0].clientY - sy;
-            if (Math.hypot(dx, dy) < 42) return;
-            stopLifeHold();
-            const { lx, ly } = toSeatLocalDelta(dx, dy, rotDeg);
-            if (Math.abs(ly) > Math.abs(lx) * 1.15 && ly < -40) {
+      root.querySelectorAll('[data-seat-rot]').forEach(el => {
+        const seatId = el.dataset.seatId;
+        const rotDeg = Number(el.dataset.seatRot) || 0;
+        const mode = el.dataset.seatMode || 'normal';
+        let sx = 0, sy = 0;
+        el.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+        }, { passive: true });
+        el.addEventListener('touchend', e => {
+          if (!e.changedTouches.length || lifeRadialOpen) return;
+          const dx = e.changedTouches[0].clientX - sx;
+          const dy = e.changedTouches[0].clientY - sy;
+          if (Math.hypot(dx, dy) < 38) return;
+          stopLifeHold();
+          const { lx, ly } = toSeatLocalDelta(dx, dy, rotDeg);
+
+          // Inside Commander Damage mode: swipe left or right to return to the game
+          if (viewerSeat) {
+            if (Math.abs(lx) > Math.abs(ly) * 1.1 && Math.abs(lx) > 36) {
               lifeLastSwipeAt = Date.now();
-              lifeDrawerSeatId = seatId;
-              renderLifeCounterView();
-            } else if (Math.abs(lx) > Math.abs(ly) * 1.15 && Math.abs(lx) > 40) {
-              lifeLastSwipeAt = Date.now();
-              lifeCmdViewerId = seatId;
+              lifeCmdViewerId = null;
               renderLifeCounterView();
             }
-          }, { passive: true });
-        });
-      }
+            return;
+          }
+
+          // Inside Seat Options Drawer: swipe down to close
+          if (mode === 'drawer') {
+            if (Math.abs(ly) > Math.abs(lx) * 1.1 && ly > 36) {
+              lifeLastSwipeAt = Date.now();
+              lifeDrawerSeatId = null;
+              renderLifeCounterView();
+            }
+            return;
+          }
+
+          // Normal seat: swipe UP for options drawer, swipe LEFT/RIGHT for Commander Damage
+          if (Math.abs(ly) > Math.abs(lx) * 1.15 && ly < -36) {
+            lifeLastSwipeAt = Date.now();
+            lifeDrawerSeatId = seatId;
+            renderLifeCounterView();
+          } else if (Math.abs(lx) > Math.abs(ly) * 1.15 && Math.abs(lx) > 36) {
+            lifeLastSwipeAt = Date.now();
+            lifeCmdViewerId = seatId;
+            renderLifeCounterView();
+          }
+        }, { passive: true });
+      });
     }
 
     syncGameChangers(false);
